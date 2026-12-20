@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -748,7 +747,7 @@
 
     <div class="field" style="display:flex; flex-direction:column; gap:8px;">
       <label class="chk-line"><input type="checkbox" id="chkAutoSync" checked> 変更時・起動時にバックグラウンドで自動同期する</label>
-      <label class="chk-line"><input type="checkbox" id="chkSyncSettings" checked> Gemini APIキー・音声設定もまとめて同期する（非公開Gist推奨）</label>
+      <label class="chk-line"><input type="checkbox" id="chkSyncSettings"> Gemini APIキー・音声設定もまとめて同期する（非公開Gist推奨）</label>
     </div>
 
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
@@ -1230,7 +1229,7 @@
     };
     if (syncCfg.syncSettings) {
       payload.settings = {
-        apiKey: settings.apiKey, model: settings.model, autoRelay: settings.autoRelay,
+       model: settings.model, autoRelay: settings.autoRelay,
         autoWatchdog: settings.autoWatchdog, accent: settings.accent, rate: settings.rate,
         layoutMode: settings.layoutMode, updatedAt: settings.updatedAt || 0
       };
@@ -1346,6 +1345,9 @@
 
   async function pushRemoteData(payload) {
     const bodyStr = JSON.stringify(payload);
+if (/(ghp_|github_pat_|AIza[0-9A-Za-z\-_]{20,})/.test(bodyStr)) {
+      throw new Error('安全保護：データ内にAPIキー/トークンが含まれるため送信を中止しました');
+    }
     if (syncCfg.provider === 'gist') {
       const gistBody = JSON.stringify({
         description: 'LoreSRS Cloud Sync Data (private)',
