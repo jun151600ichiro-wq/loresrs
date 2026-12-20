@@ -552,6 +552,10 @@
   const getLangName=(c=getTargetLang())=>LANG_META_AI[c]?.name||c;
   const isDictFallback=it=>/^\[(Wiktionary|FreeDictionary|Wikipedia|Dict)/i.test(String(it?.meaning||''));
   const hasValidMeaning=(s,lang=getTargetLang())=>{const t=cleanStr(s);if(!t||t.length<2)return false;if(/^\[(Wiktionary|FreeDictionary|Wikipedia|Dict)/i.test(t))return true;if(lang==='ja')return hasJapanese(t);return(LANG_META_AI[lang]?.re||/.{2,}/).test(t)||hasJapanese(t);};
+  const getCreatedTsFromId=id=>{const m=String(id||'').match(/^w_([0-9a-z]+)_/i);if(m){const ts=parseInt(m[1],36);if(ts>1577836800000&&ts<4102444800000)return ts;}return 0;};
+  const getCreatedTs=it=>(typeof it?.createdAt==='number'&&it.createdAt>0)?it.createdAt:getCreatedTsFromId(it?.id);
+  const pickCreated=(a,b)=>(a>0&&b>0)?Math.min(a,b):(a||b||0);
+  const hasAnyLangMeaning=(meaning,i18n)=>{const t=cleanStr(meaning);if(t&&t.length>=2&&!/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(t)&&(hasJapanese(t)||Object.values(LANG_META_AI).some(x=>x.re.test(t))))return true;if(i18n&&typeof i18n==='object'){for(const v of Object.values(i18n)){const m=cleanStr(v?.meaning);if(m&&m.length>=2)return true;}}return false;};
   const isLangValidGloss=(txt,lang)=>{const s=cleanStr(txt);if(!s)return false;if(lang==='ja')return hasJapanese(s);if(lang==='en')return /[a-zA-Z]{2,}/.test(s)&&/[(:—\-]/.test(s);const re=LANG_META_AI[lang]?.re;return re?re.test(s):s.length>=2;};
   const getCardView=item=>{const l=getTargetLang(),c=item.i18n?.[l];if(c?.meaning)return{meaning:c.meaning,exampleJa:c.exampleJa||'',exampleIdioms:c.exampleIdioms||'',related:c.related||'',trivia:c.trivia||'',needsLang:false};if(l==='ja')return{meaning:item.meaning,exampleJa:item.exampleJa,exampleIdioms:item.exampleIdioms,related:item.related,trivia:item.trivia,needsLang:!hasJapanese(item.meaning||'')&&Boolean(item.meaning)};return{meaning:item.meaning,exampleJa:item.exampleJa,exampleIdioms:item.exampleIdioms,related:item.related,trivia:item.trivia,needsLang:true};};
   const showToast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);};
@@ -635,9 +639,10 @@
 
   function makeItem(raw,markNew=false){
     const w=cleanStr(raw.word),m=cleanStr(raw.meaning),ex=cleanStr(raw.example),sk=/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(m);
-    const okW=Boolean(w&&!hasNonEnglishScript(w)),okM=Boolean(m&&!sk&&(hasJapanese(m)||hasValidMeaning(m))),okEx=isValidEnglishExample(ex);
+    const id=raw.id||uid(),ct=(typeof raw.createdAt==='number'&&raw.createdAt>0)?raw.createdAt:(getCreatedTsFromId(id)||(markNew?Date.now():0));
+    const okW=Boolean(w&&!hasNonEnglishScript(w)),okM=Boolean(m&&!sk&&hasAnyLangMeaning(m,raw.i18n)),okEx=isValidEnglishExample(ex);
     const en=typeof raw._enriched==='boolean'?(raw._enriched&&okW&&okM&&okEx):(okW&&okM&&okEx);
-    return{id:raw.id||uid(),word:w,category:raw.category||(en?'B2':'Unenriched'),region:raw.region||'NONE',topics:sanitizeTopics(raw.topics),usWord:cleanStr(raw.usWord),ukWord:cleanStr(raw.ukWord),ukUsDiff:cleanStr(raw.ukUsDiff),ipa:cleanStr(raw.ipa),ipaUS:cleanStr(raw.ipaUS||raw.ipa),ipaUK:cleanStr(raw.ipaUK||raw.ipa),pronunciationTip:cleanStr(raw.pronunciationTip),pronTargets:Array.isArray(raw.pronTargets)?raw.pronTargets:[],meaning:sk?'':m,example:okEx?ex:'',exampleJa:cleanStr(raw.exampleJa),exampleIdioms:cleanStr(raw.exampleIdioms),related:cleanStr(raw.related),trivia:cleanStr(raw.trivia),i18n:(raw.i18n&&typeof raw.i18n==='object')?raw.i18n:{},registerLevels:raw.registerLevels||null,etymology:raw.etymology||null,nuanceDetail:raw.nuanceDetail||null,level:typeof raw.level==='number'?raw.level:0,nextReview:typeof raw.nextReview==='number'?raw.nextReview:0,intervalDays:typeof raw.intervalDays==='number'?raw.intervalDays:0,reps:typeof raw.reps==='number'?raw.reps:0,history:Array.isArray(raw.history)?raw.history:[],_enriched:en,_aiError:raw._aiError||'',updatedAt:typeof raw.updatedAt==='number'?raw.updatedAt:(markNew?Date.now():0)};
+    return{id,word:w,category:raw.category||(en?'B2':'Unenriched'),region:raw.region||'NONE',topics:sanitizeTopics(raw.topics),usWord:cleanStr(raw.usWord),ukWord:cleanStr(raw.ukWord),ukUsDiff:cleanStr(raw.ukUsDiff),ipa:cleanStr(raw.ipa),ipaUS:cleanStr(raw.ipaUS||raw.ipa),ipaUK:cleanStr(raw.ipaUK||raw.ipa),pronunciationTip:cleanStr(raw.pronunciationTip),pronTargets:Array.isArray(raw.pronTargets)?raw.pronTargets:[],meaning:sk?'':m,example:okEx?ex:'',exampleJa:cleanStr(raw.exampleJa),exampleIdioms:cleanStr(raw.exampleIdioms),related:cleanStr(raw.related),trivia:cleanStr(raw.trivia),i18n:(raw.i18n&&typeof raw.i18n==='object')?raw.i18n:{},registerLevels:raw.registerLevels||null,etymology:raw.etymology||null,nuanceDetail:raw.nuanceDetail||null,level:typeof raw.level==='number'?raw.level:0,nextReview:typeof raw.nextReview==='number'?raw.nextReview:0,intervalDays:typeof raw.intervalDays==='number'?raw.intervalDays:0,reps:typeof raw.reps==='number'?raw.reps:0,history:Array.isArray(raw.history)?raw.history:[],_enriched:en,_aiError:raw._aiError||'',createdAt:ct,updatedAt:typeof raw.updatedAt==='number'?raw.updatedAt:(markNew?Date.now():0)};
   }
 
   const isSyncConfigured=()=>syncCfg.provider==='gist'?Boolean(syncCfg.ghToken?.trim()):Boolean(syncCfg.fbUrl?.trim());
@@ -663,11 +668,12 @@
     if(rem?.deletedIds&&typeof rem.deletedIds==='object')for(const[id,ts]of Object.entries(rem.deletedIds))if(typeof ts==='number'&&ts>(md[id]||0))md[id]=ts;
     for(const[id,ts]of Object.entries(md))if(ts<cut)delete md[id];
     const byId=new Map();
-    const put=raw=>{if(!raw?.word)return;const it=makeItem(raw,false);if(md[it.id]&&md[it.id]>=(it.updatedAt||0))return;const pv=byId.get(it.id);if(!pv)return byId.set(it.id,it);const mi={...(pv.i18n||{}),...(it.i18n||{})};if((it.updatedAt||0)>(pv.updatedAt||0)||((it.updatedAt||0)===(pv.updatedAt||0)&&((!pv._enriched&&it._enriched)||it.reps>pv.reps))){it.i18n=mi;byId.set(it.id,it);}else pv.i18n=mi;};
+    const put=raw=>{if(!raw?.word)return;const it=makeItem(raw,false);if(md[it.id]&&md[it.id]>=(it.updatedAt||0))return;const pv=byId.get(it.id);if(!pv)return byId.set(it.id,it);const mi={...(pv.i18n||{}),...(it.i18n||{})},ct=pickCreated(pv.createdAt,it.createdAt);if((it.updatedAt||0)>(pv.updatedAt||0)||((it.updatedAt||0)===(pv.updatedAt||0)&&((!pv._enriched&&it._enriched)||it.reps>pv.reps))){it.i18n=mi;it.createdAt=ct;byId.set(it.id,it);}else{pv.i18n=mi;pv.createdAt=ct;}};
     deck.forEach(put);if(Array.isArray(rem?.deck))rem.deck.forEach(put);
-    const wm=new Map();for(const it of byId.values()){const k=normKey(it.word),pv=wm.get(k);if(!pv||(it._enriched&&!pv._enriched)||(it._enriched===pv._enriched&&((it.updatedAt||0)>(pv.updatedAt||0)||it.reps>pv.reps)))wm.set(k,it);}
+    const wm=new Map();for(const it of byId.values()){const k=normKey(it.word),pv=wm.get(k);if(!pv)wm.set(k,it);else{const mi={...(pv.i18n||{}),...(it.i18n||{})},ct=pickCreated(pv.createdAt,it.createdAt);if((it._enriched&&!pv._enriched)||(it._enriched===pv._enriched&&((it.updatedAt||0)>(pv.updatedAt||0)||it.reps>pv.reps))){it.i18n=mi;it.createdAt=ct;wm.set(k,it);}else{pv.i18n=mi;pv.createdAt=ct;}}}
     let sc=false;if(syncCfg.syncSettings&&rem?.settings&&(rem.settings.updatedAt||0)>(settings.updatedAt||0)){const{apiKey:_i,...safe}=rem.settings;settings={...settings,...safe};sc=true;}
-    return{mergedDeck:Array.from(wm.values()),mergedDel:md,settingsChanged:sc};
+    const mergedDeck=Array.from(wm.values()).sort((a,b)=>{const ta=getCreatedTs(a),tb=getCreatedTs(b);return ta!==tb?tb-ta:0;});
+    return{mergedDeck,mergedDel:md,settingsChanged:sc};
   }
   async function ghFetch(u,o={}){const r=await fetchWithTimeout(u,{...o,headers:{'Authorization':`Bearer ${syncCfg.ghToken.trim()}`,'Accept':'application/vnd.github+json','Content-Type':'application/json',...(o.headers||{})}},25000);if(!r.ok){const d=await r.json().catch(()=>({}));const e=new Error(d.message||`GitHub ${r.status}`);e.status=r.status;throw e;}return r.json();}
   async function pullRemoteData(){
@@ -719,7 +725,7 @@
   function isCardBroken(it){
     if(hasNonEnglishScript(it.word))return 'non_english_headword';
     if(/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(it.meaning||''))return 'skip_sealed';
-    if(it._enriched&&(!(hasJapanese(it.meaning)||hasValidMeaning(it.meaning))||!isValidEnglishExample(it.example)))return 'invalid_content';
+    if(it._enriched&&(!hasAnyLangMeaning(it.meaning,it.i18n)||!isValidEnglishExample(it.example)))return 'invalid_content';
     if(!it._enriched&&it.category==='Slang'&&!it.example)return 'false_slang';
     if(it.category!=='Unenriched'&&!VALID_CATS.has(it.category))return 'invalid_cat';
     return null;
@@ -1076,7 +1082,7 @@
   }
   function renderListView(root){
     let items=[...state.queue];
-    if(state.listSort==='alpha')items.sort((a,b)=>a.word.localeCompare(b.word));else if(state.listSort==='due')items.sort((a,b)=>(a.nextReview||0)-(b.nextReview||0));else if(state.listSort==='level_desc')items.sort((a,b)=>(b.level||0)-(a.level||0));
+    if(state.listSort==='alpha')items.sort((a,b)=>a.word.localeCompare(b.word));else if(state.listSort==='due')items.sort((a,b)=>(a.nextReview||0)-(b.nextReview||0));else if(state.listSort==='level_desc')items.sort((a,b)=>(b.level||0)-(a.level||0));else items.sort((a,b)=>getCreatedTs(b)-getCreatedTs(a));
     root.innerHTML=`<div class="list-toolbar"><span class="num">${items.length} 件</span><div style="display:flex;gap:6px;align-items:center;"><select class="select" id="listSortSel" style="padding:5px 8px;font-size:0.76rem;width:auto;"><option value="added" ${state.listSort==='added'?'selected':''}>追加順</option><option value="due" ${state.listSort==='due'?'selected':''}>復習が近い順</option><option value="alpha" ${state.listSort==='alpha'?'selected':''}>A–Z順</option><option value="level_desc" ${state.listSort==='level_desc'?'selected':''}>レベル高い順</option></select><button class="btn btn-xs" id="btnJumpSearch">${ICO.search} 検索へ</button></div></div><div class="word-list" id="libraryList">${items.slice(0,150).map(i=>`<div class="word-row"><div class="word-row-main"><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:3px;"><span class="badge ${catClass(i.category)}">${esc(i.category)}</span>${renderRegionBadge(i)}${renderTopicBadges(i)}<span class="badge num">Lv.${i.level}</span></div><div class="word-row-title">${esc(getActiveWordForAccent(i))}</div><div class="word-row-sub">${esc(getCardView(i).meaning||'—')}</div></div><div class="word-row-actions"><button class="btn btn-xs btn-ghost" data-jump-id="${esc(i.id)}">${ICO.card}</button><button class="btn btn-xs btn-ghost" data-speak-id="${esc(i.id)}">${ICO.vol}</button><button class="btn btn-xs btn-ghost" data-edit-id="${esc(i.id)}">${ICO.edit}</button></div></div>`).join('')}</div>`;
     $('listSortSel').onchange=e=>{state.listSort=e.target.value;render();};$('btnJumpSearch').onclick=()=>switchMode('search');bindRowActions($('libraryList'));
   }
@@ -1156,7 +1162,7 @@
     if(act('toggle-reg'))act('toggle-reg').onclick=()=>toggleRegisterFeature(it);
     if(act('toggle-etym'))act('toggle-etym').onclick=()=>toggleEtymologyFeature(it);
     if($('btnNetDictExSpeak'))$('btnNetDictExSpeak').onclick=()=>speak(it.example);
-    if(!exists)$('btnAddNetDict').onclick=()=>{it.updatedAt=Date.now();deck.unshift(it);saveAll();buildQueue(it.id,false);$('btnAddNetDict').textContent='追加しました';$('btnAddNetDict').disabled=true;updateSearchResultsOnly();showToast(it.word);};
+    if(!exists)$('btnAddNetDict').onclick=()=>{const now=Date.now();it.createdAt=now;it.updatedAt=now;deck.unshift(it);saveAll();buildQueue(it.id,false);$('btnAddNetDict').textContent='追加しました';$('btnAddNetDict').disabled=true;updateSearchResultsOnly();showToast(it.word);};
   }
 
   function highlightWordsSafe(text,targets){const ps=targets.map(it=>({it,w:getActiveWordForAccent(it).trim()})).filter(p=>p.w.length>=2).sort((a,b)=>b.w.length-a.w.length);if(!ps.length)return esc(text);const re=new RegExp(`(${ps.map(p=>p.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})`,'gi');return String(text||'').split(re).map((pt,i)=>i%2===1?`<mark class="hl-word" data-hl-id="${esc(ps.find(p=>p.w.toLowerCase()===pt.toLowerCase())?.it.id||'')}">${esc(pt)}</mark>`:esc(pt)).join('');}
@@ -1331,8 +1337,8 @@
     const fixRel=Boolean(nextRel&&isLangValidGloss(nextRel,lang));
     const exChanged=Boolean(isValidEnglishExample(nextEx)&&normKey(nextEx)!==normKey(t.example||''));
     const syncExampleForIdiom=preserve&&wasIdmBad&&fixIdm&&exChanged;
+    if(!preserve||!t.example||syncExampleForIdiom)if(isValidEnglishExample(nextEx))t.example=nextEx;
     if(shouldWriteBase){
-      if(!preserve||!t.example||syncExampleForIdiom)if(isValidEnglishExample(nextEx))t.example=nextEx;
       if(nextM&&(!preserve||!t.meaning))t.meaning=nextM;
       if(nextExJa&&(!preserve||!t.exampleJa||syncExampleForIdiom))t.exampleJa=nextExJa;
       if(nextIdm&&(!preserve||(wasIdmBad&&(fixIdm||!t.exampleIdioms))))t.exampleIdioms=nextIdm;
@@ -1785,15 +1791,16 @@ Input:${JSON.stringify(payload)}
 
   async function handleBulkImport(){
     const raw=$('bulkInput').value;if(!raw.trim())return;
-    const ls=raw.split(/\r?\n/).map(cleanStr).filter(Boolean),ex=buildFastExistingSet(),nonEnAdded=[];let a=0,s=0;
+    const ls=raw.split(/\r?\n/).map(cleanStr).filter(Boolean),ex=buildFastExistingSet(),nonEnAdded=[],added=[],nowBase=Date.now();let a=0,s=0;
     for(const l of ls){
       const p=l.split(/\s*\|\s*|\t/).map(cleanStr),w=p[0];if(!w)continue;
       if(ex.has(normKey(w))){s++;continue;}
       ex.add(normKey(w));
       const isNonEn=hasNonEnglishScript(w);
-      const it=makeItem({word:w,meaning:p[1]||(isNonEn?w:''),category:p[2]||(!isNonEn&&w.length>60?'Passage':'Unenriched'),_enriched:false},true);
-      deck.push(it);if(isNonEn)nonEnAdded.push(it);a++;
+      const it=makeItem({word:w,meaning:p[1]||(isNonEn?w:''),category:p[2]||(!isNonEn&&w.length>60?'Passage':'Unenriched'),_enriched:false,createdAt:nowBase+(ls.length-a)},true);
+      added.push(it);if(isNonEn)nonEnAdded.push(it);a++;
     }
+    if(added.length)deck.unshift(...added);
     saveAll();buildQueue(null,true);render();
     if(a)$('bulkInput').value='';
     const msgEl=$('importResultMsg');
