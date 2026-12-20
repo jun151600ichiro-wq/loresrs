@@ -1,0 +1,3200 @@
+html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<title>LoreSRS — English &amp; Lore Master v3.0</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --surface: #12141a;
+    --surface-2: #191c24;
+    --surface-3: #222631;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f4f4f5;
+    --text-2: #d4d4d8;
+    --muted: #8b909e;
+    --primary: #6366f1;
+    --primary-hover: #5356e8;
+    --primary-soft: rgba(99, 102, 241, 0.14);
+    --accent: #818cf8;
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.12);
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.11);
+    --purple: #c084fc;
+    --purple-soft: rgba(192, 132, 252, 0.12);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(ellipse 90% 45% at 50% -12%, rgba(99, 102, 241, 0.13), transparent 70%);
+    background-repeat: no-repeat;
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  svg { display: block; flex-shrink: 0; pointer-events: none; }
+  .hidden { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(9, 9, 11, 0.78);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .header-inner {
+    max-width: 820px; margin: 0 auto;
+    padding: 11px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.98rem; font-weight: 700; letter-spacing: -0.02em; color: #fff;
+    cursor: pointer; user-select: none;
+  }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #6366f1, #22d3ee);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+  }
+  .brand-ver {
+    font-size: 0.66rem; font-weight: 600; color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 999px;
+  }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+
+  .icon-pill {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 32px; padding: 0 10px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 0.76rem; font-weight: 600; color: var(--text-2);
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .icon-pill:hover { background: var(--surface-2); border-color: var(--border-strong); color: #fff; }
+  .icon-pill.active-accent { background: var(--primary-soft); border-color: rgba(99, 102, 241, 0.45); color: #c7d2fe; }
+  .icon-pill.danger { background: var(--red-soft); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+  .icon-pill.ok { color: var(--green); }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0;
+  }
+  .status-dot.green { background: var(--green); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); }
+  .status-dot.cyan { background: var(--cyan); animation: pulseDot 0.9s infinite; }
+  .status-dot.amber { background: var(--amber); }
+  .status-dot.red { background: var(--red); }
+  @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .count-dot {
+    font-size: 0.65rem; font-weight: 700; padding: 0 5px; border-radius: 999px;
+    background: rgba(251, 191, 36, 0.18); color: var(--amber); line-height: 1.5;
+  }
+
+  /* Main container */
+  .container { max-width: 820px; margin: 0 auto; padding: 18px 16px 24px; }
+
+  /* Desktop Primary Tabs */
+  .nav-shell {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .tabs-bar {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 4px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .tab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 12px; border-radius: 8px;
+    font-size: 0.81rem; font-weight: 600; color: var(--muted);
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--surface-3); color: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .quick-tools { display: flex; align-items: center; gap: 6px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 13px; border-radius: var(--radius-sm);
+    font-size: 0.82rem; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); color: #fff; }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: transparent; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-white { background: #f4f4f5; border-color: transparent; color: #09090b; }
+  .btn-white:hover:not(:disabled) { background: #fff; color: #09090b; }
+  .btn-accent { background: linear-gradient(135deg, #6366f1, #0ea5e9); border-color: transparent; color: #fff; }
+  .btn-accent:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-green { background: var(--green-soft); border-color: rgba(52,211,153,0.3); color: var(--green); }
+  .btn-warn { background: var(--amber-soft); border-color: rgba(251,191,36,0.35); color: var(--amber); }
+  .btn-purple { background: var(--purple-soft); border-color: rgba(192,132,252,0.35); color: var(--purple); }
+  .btn-danger { background: var(--red-soft); border-color: rgba(248,113,113,0.35); color: var(--red); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; gap: 4px; }
+  .btn-xs { padding: 4px 8px; font-size: 0.72rem; border-radius: 7px; gap: 4px; }
+  .btn-mic-active { background: var(--red-soft); border-color: var(--red); color: #fecaca; animation: micPulse 1.2s infinite; }
+  @keyframes micPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.4); } 50% { box-shadow: 0 0 0 6px rgba(248,113,113,0); } }
+
+  /* Slim Live Banner (only shown when actionable!) */
+  .live-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; margin-bottom: 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 0.77rem; color: var(--text-2);
+  }
+  .live-banner.working { border-color: rgba(34,211,238,0.35); background: rgba(34,211,238,0.06); }
+  .live-banner.warn { border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.05); }
+  .live-banner-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .live-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .live-banner-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+  /* Compact Stats + Filter Bar */
+  .meta-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .stats-inline {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-size: 0.77rem; color: var(--muted);
+  }
+  .stat-pill { display: inline-flex; align-items: center; gap: 4px; }
+  .stat-pill b { font-size: 0.86rem; font-weight: 700; color: var(--text); }
+  .stat-pill.due b { color: var(--amber); }
+  .stat-pill.learn b { color: var(--cyan); }
+  .stat-pill.master b { color: var(--green); }
+
+  .filter-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+  .dropdown-wrap { position: relative; min-width: 0; }
+  .dropdown-trigger {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 0.79rem; font-weight: 500; text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dropdown-trigger:hover, .dropdown-trigger.open { border-color: var(--border-strong); background: var(--surface-2); }
+  .dropdown-left { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
+  .dropdown-prefix { color: var(--muted); font-size: 0.72rem; flex-shrink: 0; }
+  .dropdown-current { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dropdown-arrow { color: var(--muted); transition: transform 0.15s; }
+  .dropdown-trigger.open .dropdown-arrow { transform: rotate(180deg); color: var(--accent); }
+  .dropdown-menu {
+    position: absolute; top: calc(100% + 6px); left: 0;
+    min-width: 220px; max-width: calc(100vw - 24px);
+    background: #171921; border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72); z-index: 65; display: none;
+    max-height: 55vh; overflow-y: auto;
+  }
+  .dropdown-menu.open { display: block; animation: popIn 0.12s ease-out; }
+  .dropdown-menu.align-right { left: auto; right: 0; }
+  .dropdown-menu.align-center { left: 50%; transform: translateX(-50%); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .dropdown-menu.align-center.open { animation: popInCenter 0.12s ease-out; }
+  @keyframes popInCenter { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .dropdown-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 500; color: var(--text-2); text-align: left;
+  }
+  .dropdown-item:hover { background: var(--surface-2); color: #fff; }
+  .dropdown-item.active { background: var(--primary-soft); color: #c7d2fe; font-weight: 600; }
+  .dropdown-count { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dropdown-item.active .dropdown-count { color: #a5b4fc; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 6px;
+    font-size: 0.69rem; font-weight: 600; letter-spacing: 0.02em;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .cat-C2 { background: rgba(192,132,252,0.12); color: #d8b4fe; border-color: rgba(192,132,252,0.28); }
+  .cat-C1 { background: rgba(129,140,248,0.12); color: #c7d2fe; border-color: rgba(129,140,248,0.28); }
+  .cat-B2 { background: rgba(96,165,250,0.12); color: #bfdbfe; border-color: rgba(96,165,250,0.28); }
+  .cat-B1 { background: rgba(52,211,153,0.12); color: #a7f3d0; border-color: rgba(52,211,153,0.28); }
+  .cat-Idiom { background: rgba(251,191,36,0.12); color: #fde68a; border-color: rgba(251,191,36,0.28); }
+  .cat-Slang { background: rgba(251,113,133,0.12); color: #fecdd3; border-color: rgba(251,113,133,0.28); }
+  .cat-GameLore { background: rgba(34,211,238,0.12); color: #a5f3fc; border-color: rgba(34,211,238,0.28); }
+  .cat-Passage { background: rgba(45,212,191,0.12); color: #99f6e4; border-color: rgba(45,212,191,0.28); }
+  .cat-Unenriched { border-style: dashed; color: var(--muted); }
+  .badge-uk { background: rgba(248,113,113,0.12); color: #fecaca; border-color: rgba(248,113,113,0.3); }
+  .badge-usm { background: rgba(96,165,250,0.12); color: #bfdbfe; border-color: rgba(96,165,250,0.3); }
+  .badge-err { background: var(--red-soft); color: #fca5a5; border-color: rgba(248,113,113,0.4); }
+
+  /* Cards */
+  .feed-stack { display: flex; flex-direction: column; gap: 14px; }
+  .study-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 26px;
+    box-shadow: var(--shadow);
+  }
+  .study-card.feed-item { padding: 18px; border-radius: 16px; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .card-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .card-idx { font-size: 0.72rem; color: var(--muted); margin-left: 2px; font-variant-numeric: tabular-nums; }
+  .card-head-actions { display: flex; gap: 4px; align-items: center; }
+
+  .headword {
+    font-size: 2rem; font-weight: 700; letter-spacing: -0.025em;
+    line-height: 1.25; word-break: break-word; color: #fff; margin-bottom: 10px;
+  }
+  .headword.long-text { font-size: 1.12rem; font-weight: 500; letter-spacing: -0.005em; line-height: 1.65; }
+
+  .ipa-line {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    font-size: 0.86rem; color: var(--muted); margin-bottom: 14px;
+  }
+  .ipa-code {
+    font-family: "SF Mono", "Lucida Sans Unicode", "Arial Unicode MS", monospace;
+    color: #93c5fd; font-size: 0.84rem;
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 6px; word-break: break-all;
+  }
+  .dialect-pill {
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--cyan-soft); border: 1px solid rgba(34,211,238,0.22);
+    color: #a5f3fc; font-size: 0.78rem; padding: 3px 9px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .pron-tip { font-size: 0.8rem; color: var(--muted); margin-top: 2px; flex-basis: 100%; }
+
+  .card-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+
+  /* Feature drawers */
+  .feature-box {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 14px; font-size: 0.85rem;
+  }
+  .feature-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .reg-row {
+    padding: 8px 10px; border-radius: 8px; background: rgba(9,9,11,0.4);
+    border-left: 2px solid var(--primary); margin-top: 6px;
+  }
+  .reg-row.casual { border-left-color: var(--cyan); }
+  .reg-row.slang { border-left-color: var(--red); }
+  .reg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.86rem; }
+  .reg-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+  .etym-parts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .etym-chip {
+    background: rgba(9,9,11,0.45); border: 1px solid rgba(192,132,252,0.3);
+    border-radius: 8px; padding: 5px 10px; display: flex; flex-direction: column; align-items: center;
+  }
+  .etym-chunk { font-weight: 700; color: #e9d5ff; font-size: 0.9rem; }
+  .etym-mean { font-size: 0.7rem; color: var(--muted); }
+
+  .pron-targets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .target-pill {
+    padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    background: rgba(9,9,11,0.45); border: 1px solid var(--border); color: var(--text-2);
+  }
+  .target-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .word-ok { color: var(--green); font-weight: 600; }
+  .word-miss { color: var(--red); text-decoration: underline wavy; }
+
+  .example-box {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border); border-left: 3px solid var(--primary);
+    border-radius: 10px; padding: 13px 15px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  }
+  .example-en { font-size: 0.98rem; color: #f4f4f5; line-height: 1.6; white-space: pre-line; word-break: break-word; flex: 1; }
+
+  .answer-area { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 14px; animation: popIn 0.16s ease-out; }
+  .meaning-main { font-size: 1.18rem; font-weight: 700; color: var(--green); margin-bottom: 14px; word-break: break-word; line-height: 1.45; }
+  .sub-grid { display: grid; gap: 8px; }
+  .sub-block {
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; color: var(--text-2); word-break: break-word;
+  }
+  .sub-title { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+
+  .srs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .srs-btn {
+    padding: 10px 6px; border-radius: 10px; font-weight: 600; font-size: 0.84rem;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    border: 1px solid var(--border); background: var(--surface-2); transition: all 0.14s;
+  }
+  .srs-btn small { font-weight: 500; font-size: 0.68rem; opacity: 0.78; font-variant-numeric: tabular-nums; }
+  .srs-again { color: #fca5a5; }
+  .srs-again:hover { background: var(--red-soft); border-color: rgba(248,113,113,0.45); }
+  .srs-hard { color: #fde68a; }
+  .srs-hard:hover { background: var(--amber-soft); border-color: rgba(251,191,36,0.45); }
+  .srs-good { color: #6ee7b7; }
+  .srs-good:hover { background: var(--green-soft); border-color: rgba(52,211,153,0.45); }
+  .srs-easy { color: #7dd3fc; }
+  .srs-easy:hover { background: var(--cyan-soft); border-color: rgba(34,211,238,0.45); }
+
+  .card-nav-row {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .reveal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .reveal-sub-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Dedicated Search View */
+  .search-hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .search-input-wrap {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 6px 4px 14px; border-radius: 12px;
+    background: var(--bg); border: 1px solid var(--border-strong);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .search-input-wrap:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  }
+  .search-input-wrap input {
+    flex: 1; min-width: 0; background: none; border: none; outline: none;
+    padding: 10px 0; font-size: 0.98rem; color: #fff;
+  }
+  .search-input-wrap input::placeholder { color: var(--muted); }
+  .search-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 10px; font-size: 0.74rem; color: var(--muted);
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .history-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px; font-size: 0.75rem;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+    transition: all 0.12s;
+  }
+  .history-chip:hover { border-color: var(--border-strong); color: #fff; background: var(--surface-3); }
+  mark.hl { background: rgba(99,102,241,0.32); color: #fff; padding: 0 2px; border-radius: 3px; }
+  mark.hl-word {
+    background: rgba(251, 191, 36, 0.22); color: #fde68a;
+    border-bottom: 2px solid rgba(251, 191, 36, 0.65);
+    padding: 0 3px; border-radius: 4px; cursor: pointer; font-weight: 600;
+  }
+  mark.hl-word:hover { background: rgba(251, 191, 36, 0.36); }
+
+  .net-dict-box {
+    background: linear-gradient(135deg, rgba(99,102,241,0.09), rgba(34,211,238,0.06));
+    border: 1px solid rgba(99,102,241,0.35);
+    border-radius: 14px; padding: 16px; margin-bottom: 14px;
+  }
+
+  /* List rows */
+  .word-list { display: flex; flex-direction: column; gap: 6px; }
+  .word-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .word-row:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .word-row-main { flex: 1; min-width: 0; }
+  .word-row-title { font-weight: 600; font-size: 0.95rem; color: #fff; word-break: break-word; }
+  .word-row-sub { font-size: 0.81rem; color: var(--muted); margin-top: 2px; word-break: break-word; }
+  .word-row-actions { display: flex; gap: 4px; flex-shrink: 0; align-items: center; }
+  .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.78rem; color: var(--muted); }
+
+  /* Quiz / Typing / Reader */
+  .quiz-options { display: grid; gap: 8px; margin-top: 14px; }
+  .quiz-opt {
+    text-align: left; padding: 13px 15px; border-radius: 11px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 0.92rem; color: var(--text); transition: all 0.12s; word-break: break-word;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-3); }
+  .quiz-opt.correct { background: var(--green-soft); border-color: var(--green); color: #a7f3d0; }
+  .quiz-opt.wrong { background: var(--red-soft); border-color: var(--red); color: #fecaca; }
+  .typing-input {
+    width: 100%; padding: 12px 14px; border-radius: 11px;
+    background: var(--bg); border: 1.5px solid var(--border-strong);
+    font-size: 1rem; outline: none; margin-top: 8px;
+  }
+  .typing-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.18); }
+  .reader-body {
+    font-size: 1.03rem; line-height: 1.88; color: #f4f4f5;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin: 12px 0; white-space: pre-line;
+  }
+  .reader-popup {
+    background: var(--surface-2); border: 1px solid rgba(251,191,36,0.45);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 0.87rem;
+  }
+
+  /* Forms & Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #12141a; border: 1px solid var(--border-strong);
+    border-radius: 18px; width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
+    padding: 20px; box-shadow: 0 30px 70px rgba(0,0,0,0.85);
+    animation: popIn 0.16s ease-out;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+  .modal-title { font-size: 1.02rem; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #fff; }
+  .seg-tabs {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+    padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .seg-tab {
+    padding: 7px 10px; border-radius: 7px; font-size: 0.79rem; font-weight: 600; color: var(--muted);
+  }
+  .seg-tab.active { background: var(--surface-3); color: #fff; }
+
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .input, .select, .textarea {
+    width: 100%; padding: 9px 12px; border-radius: 9px;
+    background: var(--bg); border: 1px solid var(--border-strong); font-size: 0.88rem; outline: none;
+    transition: border-color 0.15s;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
+  .textarea { min-height: 92px; resize: vertical; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; }
+
+  .progress-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 7px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--cyan)); width: 0%; transition: width 0.3s; }
+  .panel-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .kv-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.83rem; gap: 8px; }
+  .kv-row:last-child { border-bottom: none; }
+  .log-box {
+    background: #07080b; border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.72rem;
+    color: var(--muted); max-height: 170px; overflow-y: auto; white-space: pre-wrap; margin-top: 6px;
+  }
+  .topic-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topic-chk-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); font-size: 0.76rem; cursor: pointer;
+  }
+  .preview-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 8px; }
+  .guide-details {
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 0.79rem; color: var(--text-2); margin-bottom: 12px;
+  }
+  .guide-details summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; }
+  .guide-details ol { padding-left: 18px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+  .guide-details code { background: var(--bg); padding: 1px 5px; border-radius: 4px; color: var(--text); font-size: 0.76rem; }
+  .chk-line { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-2); cursor: pointer; }
+  .chk-line input { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 14px); opacity: 0; pointer-events: none; z-index: 200;
+    background: #f4f4f5; color: #09090b; font-size: 0.8rem; font-weight: 600;
+    padding: 8px 16px; border-radius: 999px; box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+    transition: opacity 0.2s, transform 0.2s; max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .empty-state { text-align: center; padding: 44px 16px; color: var(--muted); }
+  .empty-state h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 6px; }
+  .kbd {
+    display: inline-block; padding: 1px 5px; border-radius: 4px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    font-family: ui-monospace, monospace; font-size: 0.68rem; color: var(--muted);
+  }
+
+  /* Bottom Tab Bar (Mobile Only) */
+  .mobile-nav { display: none; }
+
+  @media (max-width: 720px) {
+    .container { padding: 12px 12px 24px; }
+    .header-inner { padding: 10px 12px; }
+    .brand-ver, .hide-sm { display: none; }
+    .icon-pill { height: 32px; padding: 0 9px; }
+
+    .tabs-bar { display: none; }
+    .nav-shell { margin-bottom: 10px; justify-content: flex-end; }
+    .quick-tools { width: 100%; justify-content: space-between; }
+    .stats-inline { gap: 10px; font-size: 0.72rem; }
+    .meta-bar { margin-bottom: 10px; }
+    .filter-bar { gap: 5px; margin-bottom: 12px; }
+    .dropdown-trigger { padding: 7px 7px; font-size: 0.74rem; }
+    .dropdown-prefix { display: none; }
+
+    .study-card { padding: 18px; border-radius: 16px; }
+    .headword { font-size: 1.55rem; }
+    .srs-grid { grid-template-columns: repeat(2, 1fr); }
+    .card-nav-row { grid-template-columns: 1fr 1fr; }
+    .card-nav-row #btnHideAnswer { grid-column: 1 / -1; order: 3; }
+
+    .search-hero { padding: 14px; }
+    .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; gap: 0; }
+    .input, .select, .textarea, .typing-input, .search-input-wrap input { font-size: 16px; }
+    .modal { padding: 16px; max-height: 92vh; border-radius: 16px; }
+    .kbd-hint { display: none; }
+
+    .mobile-nav {
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      background: rgba(12, 13, 18, 0.9);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .m-tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 5px 2px; border-radius: 10px; font-size: 0.64rem; font-weight: 600; color: var(--muted);
+    }
+    .m-tab.active { color: #fff; background: rgba(99, 102, 241, 0.14); }
+    body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand" id="brandHome" title="ホームへ戻る">
+      <div class="brand-mark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <span>LoreSRS</span>
+      <span class="brand-ver">v3.0</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-pill" id="btnOpenSync" title="クラウド同期・複数端末一括管理">
+        <span class="status-dot" id="syncDot"></span>
+        <span class="hide-sm" id="syncLabel">同期</span>
+      </button>
+      <button class="icon-pill" id="btnOpenPatrol" title="監視・自動修復センター">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="hide-sm">監視</span>
+        <span class="count-dot hidden" id="patrolBadge">0</span>
+      </button>
+      <button class="icon-pill active-accent" id="btnOpenAiExtractor" title="AIネット新語抽出">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+        <span class="hide-sm">抽出</span>
+      </button>
+      <button class="icon-pill" id="btnOpenSettings" title="設定・データ管理">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="hide-sm">設定</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Navigation & Quick Tools -->
+  <div class="nav-shell">
+    <nav class="tabs-bar" id="modeTabs"></nav>
+    <div class="quick-tools">
+      <button class="btn btn-xs hidden" id="btnUndo" title="直前の評価を取り消す">↩ 戻す</button>
+      <button class="btn btn-xs" id="btnToggleAccent" title="US / UK 切替">🇺🇸 US</button>
+      <button class="btn btn-xs" id="btnToggleSpeed" title="音声速度">1.0x</button>
+      <button class="btn btn-xs" id="btnToggleLayout" title="表示レイアウト切替">自動</button>
+    </div>
+  </div>
+
+  <!-- Slim Actionable Status Banner (auto-hides when clean) -->
+  <div class="live-banner hidden" id="liveBanner">
+    <div class="live-banner-left">
+      <span class="status-dot" id="bannerDot"></span>
+      <span class="live-banner-text" id="bannerText"></span>
+    </div>
+    <div class="live-banner-actions">
+      <button class="btn btn-xs btn-primary" id="btnBannerEnrich10">10件補完</button>
+      <button class="btn btn-xs btn-green hidden" id="btnBannerEnrichAll">連続補完</button>
+      <button class="btn btn-xs btn-danger hidden" id="btnBannerStop">停止</button>
+      <button class="btn btn-xs" id="btnBannerOpenPatrol">詳細</button>
+    </div>
+  </div>
+
+  <!-- Compact Stats Row (shown on study/list views) -->
+  <div class="meta-bar" id="metaBar">
+    <div class="stats-inline num">
+      <span class="stat-pill due">復習 <b id="statDue">0</b></span>
+      <span class="stat-pill learn">学習中 <b id="statLearning">0</b></span>
+      <span class="stat-pill master">定着 <b id="statMastered">0</b></span>
+      <span class="stat-pill">計 <b id="statTotal">0</b></span>
+    </div>
+    <span class="kbd-hint" style="font-size:0.72rem; color:var(--muted);"><span class="kbd">/</span> 検索 · <span class="kbd">Space</span> めくる · <span class="kbd">1-4</span> 評価</span>
+  </div>
+
+  <!-- 3-Axis Filter Dropdowns -->
+  <div class="filter-bar" id="filterBar">
+    <div class="dropdown-wrap">
+      <button class="dropdown-trigger" id="btnStatusDropdown" type="button">
+        <span class="dropdown-left"><span class="dropdown-prefix">状態</span><span class="dropdown-current" id="statusCurrentLabel">Due</span></span>
+        <svg class="dropdown-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="dropdown-menu" id="menuStatusDropdown"></div>
+    </div>
+    <div class="dropdown-wrap">
+      <button class="dropdown-trigger" id="btnCatDropdown" type="button">
+        <span class="dropdown-left"><span class="dropdown-prefix">分類</span><span class="dropdown-current" id="catCurrentLabel">すべて</span></span>
+        <svg class="dropdown-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="dropdown-menu align-center" id="menuCatDropdown"></div>
+    </div>
+    <div class="dropdown-wrap">
+      <button class="dropdown-trigger" id="btnTopicDropdown" type="button">
+        <span class="dropdown-left"><span class="dropdown-prefix">分野</span><span class="dropdown-current" id="topicCurrentLabel">すべて</span></span>
+        <svg class="dropdown-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="dropdown-menu align-right" id="menuTopicDropdown"></div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <section id="studyContainer"></section>
+</main>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-nav" id="mobileTabs"></nav>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal: Cloud Sync -->
+<div class="modal-backdrop" id="modalSync">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        クラウド一括同期（複数端末共有）
+      </div>
+      <button class="btn btn-xs btn-ghost" onclick="closeModal('modalSync')">✕</button>
+    </div>
+
+    <div class="panel-box">
+      <div class="kv-row"><span>同期ステータス</span><strong id="syncModalState">未設定</strong></div>
+      <div class="kv-row"><span>最終同期</span><span id="syncModalLast" class="num" style="color:var(--muted);">—</span></div>
+      <div class="kv-row"><span>ローカル件数</span><span id="syncModalLocalCount" class="num">0 件</span></div>
+    </div>
+
+    <div class="seg-tabs" id="syncProviderTabs">
+      <button class="seg-tab active" data-prov="gist">GitHub Gist（推奨）</button>
+      <button class="seg-tab" data-prov="firebase">Firebase URL</button>
+    </div>
+
+    <!-- GitHub Gist Config -->
+    <div id="provGistFields">
+      <details class="guide-details">
+        <summary>初回セットアップ手順（約1分・完全無料）</summary>
+        <ol>
+          <li>GitHub にログインし <code>Settings → Developer settings → Personal access tokens → Tokens (classic)</code> を開く</li>
+          <li><code>Generate new token</code> → <b>gist</b> だけにチェックを入れて発行（有効期限は No expiration 等）</li>
+          <li>下のトークン欄に貼って「保存して同期」を押すと、<b>非公開Gistを自動作成＆自動検出</b>します</li>
+          <li>別端末では、下の「引き継ぎコードをコピー」から1行貼るだけで完了です！</li>
+        </ol>
+      </details>
+      <div class="field">
+        <label>GitHub Personal Access Token（<code>gist</code> 権限）</label>
+        <input class="input" id="syncGhToken" type="password" placeholder="ghp_xxxxxxxxxxxx / github_pat_...">
+      </div>
+      <div class="field">
+        <label>Gist ID（空欄のままなら自動作成／自動検出します）</label>
+        <input class="input" id="syncGhGistId" placeholder="自動検出（通常は入力不要）">
+      </div>
+    </div>
+
+    <!-- Firebase Config -->
+    <div id="provFbFields" class="hidden">
+      <details class="guide-details">
+        <summary>Firebase Realtime DB セットアップ手順</summary>
+        <ol>
+          <li>Firebaseコンソールで Realtime Database を作成</li>
+          <li>URL（末尾が <code>.json</code> のエンドポイント）を貼り付け。例: <code>https://xxx-default-rtdb.firebaseio.com/loresrs.json</code></li>
+          <li>認証ルールを使う場合は Auth Secret / ID Token を下の任意欄に入力</li>
+        </ol>
+      </details>
+      <div class="field">
+        <label>Realtime Database JSON URL</label>
+        <input class="input" id="syncFbUrl" placeholder="https://your-db.firebasedatabase.app/loresrs.json">
+      </div>
+      <div class="field">
+        <label>Auth パラメータ（任意）</label>
+        <input class="input" id="syncFbAuth" type="password" placeholder="省略可">
+      </div>
+    </div>
+
+    <div class="field" style="display:flex; flex-direction:column; gap:8px;">
+      <label class="chk-line"><input type="checkbox" id="chkAutoSync" checked> 変更時・起動時にバックグラウンドで自動同期する</label>
+      <label class="chk-line"><input type="checkbox" id="chkSyncSettings" checked> Gemini APIキー・音声設定もまとめて同期する（非公開Gist推奨）</label>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <button class="btn btn-primary" style="flex:1;" id="btnSaveAndSync">保存して今すぐ同期</button>
+      <button class="btn" id="btnSyncForcePush" title="ローカルの内容でクラウドを上書き">↑ 上書き送信</button>
+      <button class="btn" id="btnSyncForcePull" title="クラウドの内容でローカルを上書き">↓ 復元受信</button>
+    </div>
+
+    <div class="panel-box" style="margin-bottom:0;">
+      <div style="font-size:0.78rem; font-weight:700; color:var(--text-2); margin-bottom:6px;">別端末へワンライン引き継ぎ</div>
+      <div style="font-size:0.74rem; color:var(--muted); margin-bottom:8px;">同期設定（とAPI設定）を1行コードにまとめて別端末へ貼れます。※トークンを含むため第三者に共有しないでください。</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="btnCopySyncCode">📋 引き継ぎコードをコピー</button>
+        <button class="btn btn-sm" id="btnImportSyncCode">📥 コードを貼り付けて適用</button>
+        <button class="btn btn-sm btn-danger" id="btnDisconnectSync" style="margin-left:auto;">解除</button>
+      </div>
+    </div>
+    <div class="log-box" id="syncLogBox" style="margin-top:10px; max-height:110px;">同期ログ待機中...</div>
+  </div>
+</div>
+
+<!-- Modal: Settings (API / Import-Export / Watchdog) -->
+<div class="modal-backdrop" id="modalSettings">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ 設定・データ管理</div>
+      <button class="btn btn-xs btn-ghost" onclick="closeModal('modalSettings')">✕</button>
+    </div>
+
+    <div class="seg-tabs" id="settingsTabs">
+      <button class="seg-tab active" data-stab="api">Gemini API</button>
+      <button class="seg-tab" data-stab="data">入出力・初期化</button>
+      <button class="seg-tab" data-stab="prefs">表示・自動監視</button>
+    </div>
+
+    <!-- Tab: API -->
+    <div id="stabApi">
+      <div class="field">
+        <label>Google AI Studio APIキー（複数キー改行区切り可）</label>
+        <textarea class="textarea" style="min-height:66px;" id="apiKeyInput" placeholder="AIzaSy..."></textarea>
+      </div>
+      <div class="field">
+        <label>優先モデル</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select class="select" id="modelSelect" style="flex:1; min-width:190px;">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（高速・無料枠大）</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（無料枠大）</option>
+            <option value="gemma-4-31b-it">gemma-4-31b-it（スラング安定・大容量）</option>
+            <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it（大容量）</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-helium">gemini-helium</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+          </select>
+          <button class="btn" id="btnTestApi">接続テスト</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="chk-line"><input type="checkbox" id="chkAutoRelay" checked> 429上限時、他の無料モデル・キーへ自動切替</label>
+      </div>
+      <div class="field"><label>APIログ</label><div class="log-box" id="apiLogBox" style="max-height:120px;">待機中...</div></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" id="btnSaveSettings">保存して閉じる</button>
+      </div>
+    </div>
+
+    <!-- Tab: Data -->
+    <div id="stabData" class="hidden">
+      <div class="field">
+        <label>一括インポート（1行1語・日本語でも自動英訳対象）</label>
+        <textarea class="textarea" id="bulkInput" placeholder="disguise&#10;aubergine&#10;聴診器"></textarea>
+        <div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="btnBulkImport">取り込み実行</button>
+          <span id="importResultMsg" style="font-size:0.78rem; color:var(--green);"></span>
+        </div>
+      </div>
+      <div class="panel-box">
+        <div style="font-size:0.78rem; font-weight:700; color:var(--text-2); margin-bottom:8px;">ファイルバックアップ（ローカル保存・復元）</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-green btn-sm" id="btnExportJson">JSON保存</button>
+          <button class="btn btn-sm" id="btnExportCsv">CSV出力</button>
+          <label class="btn btn-sm" style="cursor:pointer;">JSON / CSV復元<input type="file" id="fileRestore" accept=".json,.csv" style="display:none;"></label>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:4px;">
+        <span style="font-size:0.76rem; color:var(--muted);">全データ初期化（3段階確認あり）</span>
+        <button class="btn btn-danger btn-sm" id="btnResetAll">全データ初期化</button>
+      </div>
+    </div>
+
+    <!-- Tab: Prefs & Watchdog -->
+    <div id="stabPrefs" class="hidden">
+      <div class="panel-box">
+        <div class="field" style="margin-bottom:10px;">
+          <label class="chk-line"><input type="checkbox" id="chkAutoWatchdogPref" checked> 裏で自動監視・自動修復を行う（30秒間隔）</label>
+        </div>
+        <div class="form-grid-2">
+          <div class="field" style="margin:0;">
+            <label>デフォルトアクセント</label>
+            <select class="select" id="prefAccent">
+              <option value="en-US">🇺🇸 US（アメリカ英語）</option>
+              <option value="en-GB">🇬🇧 UK（イギリス英語）</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>フラッシュカード配置</label>
+            <select class="select" id="prefLayout">
+              <option value="auto">自動（PC1枚 / スマホ縦）</option>
+              <option value="single">常に1枚集中</option>
+              <option value="feed">常に縦スクロール</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" id="btnSavePrefs">適用して閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: System Patrol -->
+<div class="modal-backdrop" id="modalPatrol">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🛡️ 監視・自動修復センター</div>
+      <button class="btn btn-xs btn-ghost" onclick="closeModal('modalPatrol')">✕</button>
+    </div>
+
+    <div class="panel-box" style="border-color:rgba(34,211,238,0.28); background:rgba(34,211,238,0.04);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong style="font-size:0.86rem;" id="patrolLiveTitle">待機中</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-xs" id="btnModalToggleWatchdog">裏監視: ON</button>
+          <button class="btn btn-danger btn-xs hidden" id="btnPatrolStopAll">停止</button>
+        </div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" id="patrolProgressFill"></div></div>
+      <div style="font-size:0.76rem; color:var(--muted);" id="patrolLiveDetail">裏監視ON時は30秒ごとに自動点検します。</div>
+    </div>
+
+    <div class="panel-box" id="patrolReportBody">スキャン中...</div>
+
+    <div style="display:grid; gap:7px; margin-bottom:12px;">
+      <button class="btn btn-accent" id="btnPatrolAiFix">AI巡回修復スタート（異常0件なら品質監査）</button>
+      <div class="form-grid-2" style="gap:7px;">
+        <button class="btn btn-green btn-sm" id="btnAutoTagTopics">分野タグ一括付与</button>
+        <button class="btn btn-sm" id="btnAiQualityAudit">抜き打ち品質監査</button>
+      </div>
+      <button class="btn btn-warn btn-sm" id="btnForceLocalHeal">ローカル即時検査＆修復</button>
+    </div>
+
+    <div class="field" style="margin-bottom:0;">
+      <label>監視ログ</label>
+      <div class="log-box" id="patrolLogBox">監視システム起動済み...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: AI Web Extractor -->
+<div class="modal-backdrop" id="modalAiExtractor">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✨ AI ネット新語抽出</div>
+      <button class="btn btn-xs btn-ghost" onclick="closeModal('modalAiExtractor')">✕</button>
+    </div>
+    <div class="field">
+      <label>取得ソース</label>
+      <select class="select" id="aiSourceMode">
+        <option value="live_web">Live Web自動抽出（無料キーOK：HN + Wiki + Wiktionary）</option>
+        <option value="google_search">Google Search Grounding（失敗時Live Web切替）</option>
+        <option value="curated">AIトレンド厳選モード（高速・テーマ特化）</option>
+      </select>
+    </div>
+    <div class="form-grid-2">
+      <div class="field">
+        <label>対象レベル / 分類</label>
+        <select class="select" id="aiTargetCat">
+          <option value="Mix (C1/C2/Idiom/Slang + UK/US)">バランスミックス（UK/US違い含む）</option>
+          <option value="UK_MIX">🇬🇧 イギリス英語・UKスラング中心</option>
+          <option value="US_UK_DIFF">🇺🇸⇔🇬🇧 米英で単語が違う表現</option>
+          <option value="C2">C2（最上級）</option>
+          <option value="C1">C1（上級）</option>
+          <option value="B2">B2（中上級）</option>
+          <option value="B1">B1（基礎実用）</option>
+          <option value="Idiom">Idiom（イディオム）</option>
+          <option value="Slang">Slang（現代スラング）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>件数</label>
+        <select class="select" id="aiBatchCount">
+          <option value="5">5件</option><option value="8" selected>8件</option><option value="12">12件</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>テーマ（任意）</label><input class="input" id="aiTopic" placeholder="例: 量子物理と哲学, 心理学, ロンドン日常スラング"></div>
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+      <button class="btn btn-accent" id="btnRunAiExtract">ネットから抽出</button>
+      <button class="btn btn-green hidden" id="btnAddAllExtracted">すべて先頭に追加</button>
+    </div>
+    <div id="aiExtractStatus" style="font-size:0.8rem; color:#a5b4fc; margin-bottom:10px;"></div>
+    <div id="aiExtractResults"></div>
+  </div>
+</div>
+
+<!-- Modal: Edit Card -->
+<div class="modal-backdrop" id="modalEdit">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✏️ カード編集</div>
+      <button class="btn btn-xs btn-ghost" onclick="closeModal('modalEdit')">✕</button>
+    </div>
+    <input type="hidden" id="editId">
+    <div class="form-grid-3">
+      <div class="field"><label>英語表現</label><input class="input" id="editWord"></div>
+      <div class="field"><label>分類</label>
+        <select class="select" id="editCat">
+          <option value="C2">C2</option><option value="C1">C1</option><option value="B2">B2</option><option value="B1">B1</option>
+          <option value="Idiom">Idiom</option><option value="Slang">Slang</option><option value="Game/Lore">Game/Lore</option><option value="Passage">Passage</option>
+        </select>
+      </div>
+      <div class="field"><label>地域目印</label>
+        <select class="select" id="editRegion">
+          <option value="NONE">なし</option><option value="UK">🇬🇧 UK</option><option value="US_MANIAC">🇺🇸 USローカル</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>分野ジャンル（複数選択可）</label><div class="topic-checks" id="editTopicChecks"></div></div>
+    <div class="form-grid-2">
+      <div class="field"><label>🇺🇸 US単語</label><input class="input" id="editUsWord"></div>
+      <div class="field"><label>🇬🇧 UK単語</label><input class="input" id="editUkWord"></div>
+    </div>
+    <div class="field"><label>米英表現の違いメモ</label><input class="input" id="editUkUsDiff"></div>
+    <div class="form-grid-2">
+      <div class="field"><label>🇺🇸 US IPA</label><input class="input" id="editIpaUS"></div>
+      <div class="field"><label>🇬🇧 UK IPA</label><input class="input" id="editIpaUK"></div>
+    </div>
+    <div class="field"><label>発音のコツ</label><input class="input" id="editPronTip"></div>
+    <div class="field"><label>発音テスト対象（カンマ区切り）</label><input class="input" id="editPronTargets"></div>
+    <div class="field"><label>日本語の意味</label><input class="input" id="editMeaning"></div>
+    <div class="field"><label>英語例文</label><textarea class="textarea" style="min-height:60px;" id="editExample"></textarea></div>
+    <div class="field"><label>例文の和訳</label><input class="input" id="editExampleJa"></div>
+    <div class="field"><label>例文内のイディオム解説</label><input class="input" id="editExampleIdioms"></div>
+    <div class="field"><label>関連・言い換え表現</label><input class="input" id="editRelated"></div>
+    <div class="field"><label>背景・ニュアンス（Lore）</label><textarea class="textarea" style="min-height:58px;" id="editTrivia"></textarea></div>
+    <div style="display:flex; justify-content:space-between; gap:8px;">
+      <button class="btn btn-danger" id="btnDeleteCard">削除</button>
+      <button class="btn btn-primary" id="btnSaveEdit">保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Storage keys keep v2 compatibility so existing user data loads seamlessly
+  const STORAGE_DECK = 'srs_lore_v2_deck';
+  const STORAGE_SETTINGS = 'srs_lore_v2_settings';
+  const STORAGE_SYNC = 'srs_lore_v3_sync';
+  const STORAGE_DELETED = 'srs_lore_v3_deleted';
+  const STORAGE_SEARCHES = 'srs_lore_v3_searches';
+  const GIST_FILENAME = 'srs_lore_master_sync.json';
+
+  const INTERVALS = [0, 1, 3, 7, 14, 30];
+  const VALID_CATS = new Set(['C2', 'C1', 'B2', 'B1', 'Idiom', 'Slang', 'Game/Lore', 'Passage']);
+  const TOPICS_LIST = [
+    '日常・会話', 'ネット・SNS', '心理・精神', '哲学・思考',
+    '科学・物理・数学', '医療・身体・生物', '政治・社会・法',
+    '経済・ビジネス', '歴史・文化・宗教', 'IT・AI・技術', 'ゲーム・エンタメ'
+  ];
+  const HIGH_QUOTA_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+  const RELAY_MODELS = [...HIGH_QUOTA_MODELS, 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium'];
+  const STOP_WORDS = new Set([
+    'the','a','an','and','or','but','if','then','else','when','while','where','that','this','these','those',
+    'is','am','are','was','were','be','been','being','have','has','had','do','does','did','will','would',
+    'can','could','should','may','might','must','to','of','in','on','at','by','for','with','about','as',
+    'into','like','through','after','over','between','out','against','during','without','before','under',
+    'around','among','i','you','he','she','it','we','they','me','him','her','us','them','my','your','his',
+    'its','our','their','not','no','so','very','just','more','also','than','from','up','down','there','here'
+  ]);
+
+  // Crisp Lucide-style SVG icons
+  const ICO = {
+    card: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+    quiz: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+    type: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>',
+    read: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    list: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+    vol: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+    mic: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>',
+    swap: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+    dna: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>',
+    edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+    spark: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8 5.8 1.9-5.8 1.9L12 18.4l-1.9-5.8-5.8-1.9 5.8-1.9L12 3z"/></svg>'
+  };
+
+  const NAV_MODES = [
+    { id: 'flashcard', label: 'カード', icon: ICO.card },
+    { id: 'quiz', label: '4択', icon: ICO.quiz },
+    { id: 'typing', label: '入力', icon: ICO.type },
+    { id: 'reader', label: '読解', icon: ICO.read },
+    { id: 'search', label: '検索', icon: ICO.search },
+    { id: 'list', label: '一覧', icon: ICO.list }
+  ];
+
+  const STATUS_OPTIONS = [
+    { val: 'due', label: 'Due Today（今日の復習）' },
+    { val: 'all', label: 'すべて' },
+    { val: 'new', label: '未学習 (Lv0)' },
+    { val: 'learning', label: '学習中 (Lv1-4)' },
+    { val: 'mastered', label: '定着済 (Lv5)' },
+    { val: 'unenriched', label: '未補完・修復待ち' },
+    { val: 'broken', label: 'エラー / 要修復' }
+  ];
+  const CAT_OPTIONS = [
+    { val: 'ALL', label: 'すべて' },
+    { val: 'C2', label: 'C2（最上級）' },
+    { val: 'C1', label: 'C1（上級）' },
+    { val: 'B2', label: 'B2（中上級）' },
+    { val: 'B1', label: 'B1（基礎実用）' },
+    { val: 'Idiom', label: 'Idiom（イディオム）' },
+    { val: 'Slang', label: 'Slang（スラング）' },
+    { val: 'UK_ONLY', label: '🇬🇧 UKのみ' },
+    { val: 'US_UK_DIFF', label: '🇺🇸⇔🇬🇧 単語違い' },
+    { val: 'Game/Lore', label: 'Game/Lore' },
+    { val: 'Passage', label: '長文 (Passage)' }
+  ];
+
+  const SEED_DATA = [
+    {
+      word: "rage-baiting", category: "Slang", region: "NONE", topics: ["ネット・SNS", "心理・精神"],
+      ipaUS: "/ˈreɪdʒ ˌbeɪtɪŋ/", ipaUK: "/ˈreɪdʒ ˌbeɪtɪŋ/",
+      pronunciationTip: "USではtが軽いラ行音(フラップT)、UKではtをはっきり発音する傾向",
+      meaning: "（アクセス稼ぎや反応目当てで）わざと人を怒らせるような投稿や発言（怒り釣り）",
+      example: "Don't fall for his rage-baiting—he's just stirring the pot to get a rise out of people.",
+      exampleJa: "彼の怒り釣りコメントに引っかかるなよ。みんなの反応を引き出して騒ぎたいだけなんだから。",
+      exampleIdioms: "fall for（引っかかる）/ stir the pot（波風を立てる）/ get a rise out of（〜を怒らせる）",
+      related: "trolling（荒らし）, living rent-free in someone's head",
+      trivia: "SNS時代の定番スラング。"
+    }
+  ];
+
+  // App state
+  let deck = [];
+  let deletedIds = {};
+  let recentSearches = [];
+  let settings = { apiKey: '', model: 'gemini-3.5-flash-lite', autoRelay: true, autoWatchdog: true, accent: 'en-US', rate: 1.0, layoutMode: 'auto', updatedAt: 0 };
+  let syncCfg = { provider: 'gist', ghToken: '', ghGistId: '', fbUrl: '', fbAuth: '', autoSync: true, syncSettings: true, lastSyncAt: 0 };
+  let state = {
+    mode: 'flashcard', statusFilter: 'due', catFilter: 'ALL', topicFilter: 'ALL', listSort: 'added',
+    queue: [], currentIndex: 0, revealed: false, quizAnswered: false, quizOptsMap: {}, hintLevel: 0,
+    searchQuery: '', lastAction: null,
+    activeAiJob: null, stopRequested: false, jobProgress: { done: 0, total: 0, label: '' },
+    rateLimitCooldownUntil: 0, watchdogCountdown: 25,
+    extractedBuffer: [], netDictItem: null, netDictLoading: false, netDictError: '',
+    pronPanelOpenId: null, pronTargetIdx: 0, pronListening: false, pronResultHtml: '', pronResultCardId: null,
+    openRegIds: new Set(), openEtymIds: new Set(), loadingFeatureKey: null,
+    readerData: null, readerLoading: false, readerError: '', readerShowJa: false, readerHighlightInfo: null, readerGraded: false,
+    feedLimit: 25, expandedIds: new Set(),
+    syncStatus: 'idle', syncDirty: false, syncError: ''
+  };
+  let activeRecognition = null;
+  let syncTimer = null;
+  let toastTimer = null;
+
+  // Helpers
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const normKey = s => String(s || '').replace(/[\u200B-\u200D\uFEFF\uFFFD]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const looseNormKey = s => normKey(s).replace(/[.,!?'"()\-:;]/g, '').replace(/^(a|an|the|to)\s+/i, '');
+  const uid = () => 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const hasJapanese = s => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(String(s || ''));
+  const isRefusalText = s => /cannot provide|inappropriate|as an ai|explicit content|offensive|not appropriate|unable to generate|sorry,|例文.*控え|不適切/i.test(String(s || ''));
+  const cleanStr = s => String(s || '').replace(/[\u200B-\u200D\uFEFF\uFFFD]/g, '').replace(/\s+/g, ' ').trim();
+  const isFeedLayoutActive = () => settings.layoutMode === 'feed' || (settings.layoutMode === 'auto' && window.innerWidth <= 720);
+
+  function showToast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function highlightMatch(text, query) {
+    const raw = String(text || '');
+    const q = String(query || '').trim();
+    if (!q) return esc(raw);
+    const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    return raw.split(re).map((p, i) => i % 2 === 1 ? `<mark class="hl">${esc(p)}</mark>` : esc(p)).join('');
+  }
+
+  function buildFastExistingSet() {
+    const set = new Set();
+    for (const d of deck) {
+      set.add(normKey(d.word)); set.add(looseNormKey(d.word));
+      if (d.usWord) { set.add(normKey(d.usWord)); set.add(looseNormKey(d.usWord)); }
+      if (d.ukWord) { set.add(normKey(d.ukWord)); set.add(looseNormKey(d.ukWord)); }
+    }
+    return set;
+  }
+
+  function catClass(cat) {
+    if (!cat || cat === 'Unenriched') return 'cat-Unenriched';
+    if (cat === 'Game/Lore') return 'cat-GameLore';
+    return 'cat-' + cat.replace(/[^A-Za-z0-9]/g, '');
+  }
+  function sanitizeTopics(arr) {
+    if (!Array.isArray(arr)) return [];
+    const valid = new Set(TOPICS_LIST);
+    return [...new Set(arr.map(t => String(t).trim()).filter(t => valid.has(t)))];
+  }
+  function isValidEnglishExample(ex) {
+    const s = cleanStr(ex);
+    if (!s || s.length < 8 || hasJapanese(s) || isRefusalText(s)) return false;
+    return /[a-zA-Z]{2,}/.test(s);
+  }
+
+  function makeItem(raw, markNew = false) {
+    const w = cleanStr(raw.word), m = cleanStr(raw.meaning), ex = cleanStr(raw.example);
+    const isSkip = /自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(m);
+    const validHeadword = Boolean(w && !hasJapanese(w));
+    const validMeaning = Boolean(m && !isSkip && hasJapanese(m));
+    const validExample = isValidEnglishExample(ex);
+    const isEnriched = typeof raw._enriched === 'boolean'
+      ? (raw._enriched && validHeadword && validMeaning && validExample)
+      : (validHeadword && validMeaning && validExample);
+    return {
+      id: raw.id || uid(), word: w, category: raw.category || (isEnriched ? 'B2' : 'Unenriched'),
+      region: raw.region || 'NONE', topics: sanitizeTopics(raw.topics),
+      usWord: cleanStr(raw.usWord), ukWord: cleanStr(raw.ukWord), ukUsDiff: cleanStr(raw.ukUsDiff),
+      ipa: cleanStr(raw.ipa), ipaUS: cleanStr(raw.ipaUS || raw.ipa), ipaUK: cleanStr(raw.ipaUK || raw.ipa),
+      pronunciationTip: cleanStr(raw.pronunciationTip), pronTargets: Array.isArray(raw.pronTargets) ? raw.pronTargets : [],
+      meaning: isSkip ? '' : m, example: validExample ? ex : '', exampleJa: cleanStr(raw.exampleJa),
+      exampleIdioms: cleanStr(raw.exampleIdioms), related: cleanStr(raw.related), trivia: cleanStr(raw.trivia),
+      registerLevels: raw.registerLevels || null, etymology: raw.etymology || null,
+      level: typeof raw.level === 'number' ? raw.level : 0,
+      nextReview: typeof raw.nextReview === 'number' ? raw.nextReview : 0,
+      intervalDays: typeof raw.intervalDays === 'number' ? raw.intervalDays : 0,
+      reps: typeof raw.reps === 'number' ? raw.reps : 0,
+      history: Array.isArray(raw.history) ? raw.history : [],
+      _enriched: isEnriched, _aiError: raw._aiError || '',
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : (markNew ? Date.now() : 0)
+    };
+  }
+
+  // ===================== CLOUD SYNC ENGINE (GIST & FIREBASE) =====================
+  function isSyncConfigured() {
+    if (syncCfg.provider === 'gist') return Boolean(syncCfg.ghToken && syncCfg.ghToken.trim());
+    return Boolean(syncCfg.fbUrl && syncCfg.fbUrl.trim());
+  }
+  function logSync(msg) {
+    const box = $('syncLogBox');
+    if (box) box.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + box.textContent.slice(0, 3500);
+  }
+  function saveSyncCfg() { localStorage.setItem(STORAGE_SYNC, JSON.stringify(syncCfg)); updateSyncUI(); }
+  function saveDeleted() { localStorage.setItem(STORAGE_DELETED, JSON.stringify(deletedIds)); }
+
+  function updateSyncUI() {
+    const dot = $('syncDot'), lbl = $('syncLabel'), mState = $('syncModalState'), mLast = $('syncModalLast'), mCnt = $('syncModalLocalCount');
+    mCnt.textContent = `${deck.length} 件`;
+    mLast.textContent = syncCfg.lastSyncAt ? new Date(syncCfg.lastSyncAt).toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
+
+    if (!isSyncConfigured()) {
+      dot.className = 'status-dot'; lbl.textContent = '同期'; mState.textContent = '未設定（下の欄から接続）'; mState.style.color = 'var(--muted)';
+    } else if (state.syncStatus === 'syncing') {
+      dot.className = 'status-dot cyan'; lbl.textContent = '同期中'; mState.textContent = 'クラウド同期中...'; mState.style.color = 'var(--cyan)';
+    } else if (state.syncStatus === 'error') {
+      dot.className = 'status-dot red'; lbl.textContent = 'エラー'; mState.textContent = `エラー: ${state.syncError.slice(0, 42)}`; mState.style.color = 'var(--red)';
+    } else if (state.syncDirty) {
+      dot.className = 'status-dot amber'; lbl.textContent = '未送信'; mState.textContent = '未同期の変更あり（自動送信待ち）'; mState.style.color = 'var(--amber)';
+    } else {
+      dot.className = 'status-dot green'; lbl.textContent = '同期済'; mState.textContent = `接続済み (${syncCfg.provider === 'gist' ? 'GitHub Gist' : 'Firebase'})`; mState.style.color = 'var(--green)';
+    }
+  }
+
+  function buildSyncPayload() {
+    const payload = {
+      version: 3, updatedAt: Date.now(),
+      deck: deck.map(d => ({ ...d })),
+      deletedIds: { ...deletedIds }
+    };
+    if (syncCfg.syncSettings) {
+      payload.settings = {
+        apiKey: settings.apiKey, model: settings.model, autoRelay: settings.autoRelay,
+        autoWatchdog: settings.autoWatchdog, accent: settings.accent, rate: settings.rate,
+        layoutMode: settings.layoutMode, updatedAt: settings.updatedAt || 0
+      };
+    }
+    return payload;
+  }
+
+  function mergePayloads(remote) {
+    const now = Date.now(), cutoff = now - 90 * 86400000;
+    const mergedDel = { ...deletedIds };
+    if (remote && remote.deletedIds && typeof remote.deletedIds === 'object') {
+      for (const [id, ts] of Object.entries(remote.deletedIds)) {
+        if (typeof ts === 'number' && ts > (mergedDel[id] || 0)) mergedDel[id] = ts;
+      }
+    }
+    for (const [id, ts] of Object.entries(mergedDel)) { if (ts < cutoff) delete mergedDel[id]; }
+
+    const byId = new Map();
+    const putCard = (raw) => {
+      if (!raw || !raw.word) return;
+      const item = makeItem(raw, false);
+      const delTs = mergedDel[item.id] || 0;
+      if (delTs && delTs >= (item.updatedAt || 0)) return;
+      const prev = byId.get(item.id);
+      if (!prev) { byId.set(item.id, item); return; }
+      const pTs = prev.updatedAt || 0, cTs = item.updatedAt || 0;
+      if (cTs > pTs) byId.set(item.id, item);
+      else if (cTs === pTs) {
+        if ((!prev._enriched && item._enriched) || (item.reps > prev.reps)) byId.set(item.id, item);
+      }
+    };
+
+    const localSnapshot = deck;
+    localSnapshot.forEach(putCard);
+    if (remote && Array.isArray(remote.deck)) remote.deck.forEach(putCard);
+
+    // Deduplicate same normalized word if two devices added the exact same word separately
+    const wordMap = new Map();
+    for (const it of byId.values()) {
+      const k = normKey(it.word);
+      const prev = wordMap.get(k);
+      if (!prev) { wordMap.set(k, it); continue; }
+      const keepNew = (it._enriched && !prev._enriched) || ((it._enriched === prev._enriched) && ((it.updatedAt || 0) > (prev.updatedAt || 0) || it.reps > prev.reps));
+      if (keepNew) wordMap.set(k, it);
+    }
+
+    const mergedDeck = Array.from(wordMap.values());
+    let settingsChanged = false;
+    if (syncCfg.syncSettings && remote && remote.settings && typeof remote.settings === 'object') {
+      const rTs = remote.settings.updatedAt || 0, lTs = settings.updatedAt || 0;
+      if (rTs > lTs) {
+        settings = { ...settings, ...remote.settings };
+        settingsChanged = true;
+      }
+    }
+    return { mergedDeck, mergedDel, settingsChanged };
+  }
+
+  async function ghFetch(url, opts = {}) {
+    const token = syncCfg.ghToken.trim();
+    const res = await fetch(url, {
+      ...opts,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        ...(opts.headers || {})
+      }
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const err = new Error(errData.message || `GitHub HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+
+  async function pullRemoteData() {
+    if (syncCfg.provider === 'gist') {
+      let gid = (syncCfg.ghGistId || '').trim();
+      if (!gid) {
+        logSync('既存の同期Gistを検索中...');
+        const list = await ghFetch(`https://api.github.com/gists?per_page=50&t=${Date.now()}`);
+        const found = list.find(g => g.files && g.files[GIST_FILENAME]);
+        if (found) { gid = found.id; syncCfg.ghGistId = gid; saveSyncCfg(); logSync(`Gistを自動検出: ${gid.slice(0, 8)}...`); }
+        else return null;
+      }
+      try {
+        const g = await ghFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}?t=${Date.now()}`);
+        const f = g.files && g.files[GIST_FILENAME];
+        if (!f) return null;
+        let rawText = f.content;
+        if (f.truncated && f.raw_url) {
+          const r = await fetch(f.raw_url + `?t=${Date.now()}`);
+          rawText = await r.text();
+        }
+        return JSON.parse(rawText);
+      } catch (e) {
+        if (e.status === 404) { syncCfg.ghGistId = ''; saveSyncCfg(); return null; }
+        throw e;
+      }
+    } else {
+      let url = syncCfg.fbUrl.trim();
+      if (!url.endsWith('.json')) url = url.replace(/\/$/, '') + '.json';
+      const sep = url.includes('?') ? '&' : '?';
+      const full = url + sep + (syncCfg.fbAuth ? `auth=${encodeURIComponent(syncCfg.fbAuth)}&` : '') + `t=${Date.now()}`;
+      const res = await fetch(full);
+      if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
+      return res.json();
+    }
+  }
+
+  async function pushRemoteData(payload) {
+    const bodyStr = JSON.stringify(payload);
+    if (syncCfg.provider === 'gist') {
+      const gistBody = JSON.stringify({
+        description: 'LoreSRS Cloud Sync Data (private)',
+        public: false,
+        files: { [GIST_FILENAME]: { content: bodyStr } }
+      });
+      if (syncCfg.ghGistId && syncCfg.ghGistId.trim()) {
+        try {
+          await ghFetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.ghGistId.trim())}`, { method: 'PATCH', body: gistBody });
+          return;
+        } catch (e) { if (e.status !== 404) throw e; syncCfg.ghGistId = ''; }
+      }
+      const created = await ghFetch('https://api.github.com/gists', { method: 'POST', body: gistBody });
+      syncCfg.ghGistId = created.id;
+      if ($('syncGhGistId')) $('syncGhGistId').value = created.id;
+      saveSyncCfg();
+      logSync(`新規Secret Gist作成: ${created.id.slice(0, 8)}...`);
+    } else {
+      let url = syncCfg.fbUrl.trim();
+      if (!url.endsWith('.json')) url = url.replace(/\/$/, '') + '.json';
+      const full = url + (syncCfg.fbAuth ? `?auth=${encodeURIComponent(syncCfg.fbAuth)}` : '');
+      const res = await fetch(full, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: bodyStr });
+      if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
+    }
+  }
+
+  function scheduleAutoSync() {
+    if (!isSyncConfigured() || !syncCfg.autoSync) return;
+    state.syncDirty = true; updateSyncUI();
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { runSync('merge', true); }, 3500);
+  }
+
+  async function runSync(mode = 'merge', silent = false) {
+    if (!isSyncConfigured()) { if (!silent) openModal('modalSync'); return; }
+    if (state.syncStatus === 'syncing') return;
+    state.syncStatus = 'syncing'; state.syncError = ''; updateSyncUI();
+    try {
+      if (mode === 'push') {
+        await pushRemoteData(buildSyncPayload());
+        syncCfg.lastSyncAt = Date.now(); state.syncDirty = false; state.syncStatus = 'idle'; saveSyncCfg();
+        logSync(`↑ クラウド上書き完了 (${deck.length}件)`);
+        if (!silent) showToast(`クラウドへ送信しました（${deck.length}件）`);
+        return;
+      }
+      const remote = await pullRemoteData();
+      if (mode === 'pull') {
+        if (!remote || !Array.isArray(remote.deck)) throw new Error('クラウド上にデータが見つかりません');
+        deck = remote.deck.map(r => makeItem(r, false));
+        deletedIds = remote.deletedIds || {};
+        if (syncCfg.syncSettings && remote.settings) { settings = { ...settings, ...remote.settings }; applySettingsToInputs(); }
+        persistLocalOnly();
+        syncCfg.lastSyncAt = Date.now(); state.syncDirty = false; state.syncStatus = 'idle'; saveSyncCfg();
+        buildQueue(); render();
+        logSync(`↓ クラウドから復元完了 (${deck.length}件)`);
+        if (!silent) showToast(`クラウドから復元しました（${deck.length}件）`);
+        return;
+      }
+      // Smart bidirectional merge
+      if (remote && Array.isArray(remote.deck)) {
+        const beforeLen = deck.length;
+        const { mergedDeck, mergedDel, settingsChanged } = mergePayloads(remote);
+        deck = mergedDeck; deletedIds = mergedDel;
+        if (settingsChanged) applySettingsToInputs();
+        persistLocalOnly();
+        await pushRemoteData(buildSyncPayload());
+        syncCfg.lastSyncAt = Date.now(); state.syncDirty = false; state.syncStatus = 'idle'; saveSyncCfg();
+        buildQueue(state.queue[state.currentIndex]?.id || null); render();
+        logSync(`⇄ 同期完了: ${beforeLen}件 → 統合後 ${deck.length}件`);
+        if (!silent) showToast(`同期完了（計 ${deck.length}件）`);
+      } else {
+        await pushRemoteData(buildSyncPayload());
+        syncCfg.lastSyncAt = Date.now(); state.syncDirty = false; state.syncStatus = 'idle'; saveSyncCfg();
+        logSync(`↑ 初回アップロード完了 (${deck.length}件)`);
+        if (!silent) showToast(`クラウドへ初回保存しました（${deck.length}件）`);
+      }
+    } catch (e) {
+      state.syncStatus = 'error'; state.syncError = e.message; updateSyncUI();
+      logSync(`✕ 同期エラー: ${e.message}`);
+      if (!silent) showToast(`同期エラー: ${e.message}`);
+    }
+  }
+
+  function applySettingsToInputs() {
+    $('apiKeyInput').value = settings.apiKey || '';
+    $('chkAutoRelay').checked = settings.autoRelay !== false;
+    $('chkAutoWatchdogPref').checked = settings.autoWatchdog !== false;
+    $('prefAccent').value = settings.accent || 'en-US';
+    $('prefLayout').value = settings.layoutMode || 'auto';
+    if (settings.model && !Array.from($('modelSelect').options).some(o => o.value === settings.model)) {
+      const opt = document.createElement('option'); opt.value = settings.model; opt.textContent = settings.model; $('modelSelect').appendChild(opt);
+    }
+    $('modelSelect').value = settings.model || 'gemini-3.5-flash-lite';
+    updateVoiceButtons(); updateLayoutButton();
+  }
+
+  function populateSyncInputs() {
+    document.querySelectorAll('#syncProviderTabs .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.prov === syncCfg.provider));
+    $('provGistFields').classList.toggle('hidden', syncCfg.provider !== 'gist');
+    $('provFbFields').classList.toggle('hidden', syncCfg.provider !== 'firebase');
+    $('syncGhToken').value = syncCfg.ghToken || '';
+    $('syncGhGistId').value = syncCfg.ghGistId || '';
+    $('syncFbUrl').value = syncCfg.fbUrl || '';
+    $('syncFbAuth').value = syncCfg.fbAuth || '';
+    $('chkAutoSync').checked = syncCfg.autoSync !== false;
+    $('chkSyncSettings').checked = syncCfg.syncSettings !== false;
+    updateSyncUI();
+  }
+
+  // ===================== NAVIGATION RENDERING =====================
+  function renderNavTabs() {
+    $('modeTabs').innerHTML = NAV_MODES.map(m =>
+      `<button class="tab ${state.mode === m.id ? 'active' : ''}" data-mode="${m.id}">${m.icon}<span>${m.label}</span></button>`
+    ).join('');
+    $('mobileTabs').innerHTML = NAV_MODES.map(m =>
+      `<button class="m-tab ${state.mode === m.id ? 'active' : ''}" data-mode="${m.id}">${m.icon}<span>${m.label}</span></button>`
+    ).join('');
+  }
+
+  function switchMode(mode) {
+    stopPronTest(); closeAllDropdowns();
+    state.mode = mode;
+    renderNavTabs();
+    const isSearch = mode === 'search';
+    $('filterBar').classList.toggle('hidden', isSearch);
+    $('metaBar').classList.toggle('hidden', isSearch);
+    render();
+    if (isSearch) setTimeout(() => { const el = $('globalSearchInput'); if (el) el.focus(); }, 30);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // ===================== LOCAL AUTO-HEAL & WATCHDOG =====================
+  function isCardBroken(item) {
+    if (hasJapanese(item.word)) return 'japanese_headword';
+    if (/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(item.meaning || '')) return 'skip_sealed';
+    if (item._enriched && (!item.meaning || !hasJapanese(item.meaning) || !isValidEnglishExample(item.example))) return 'invalid_content';
+    if (!item._enriched && item.category === 'Slang' && !item.example) return 'false_slang';
+    if (item.category !== 'Unenriched' && !VALID_CATS.has(item.category)) return 'invalid_cat';
+    return null;
+  }
+
+  function runLocalAutoHeal(silent = true) {
+    const seen = new Map(), cleaned = [];
+    let rescued = 0, merged = 0, catFixed = 0, jpHead = 0, badEx = 0;
+    for (const raw of deck) {
+      raw.word = cleanStr(raw.word); if (!raw.word) continue;
+      const reason = isCardBroken(raw);
+      if (reason === 'japanese_headword') {
+        if (!raw.meaning) raw.meaning = raw.word;
+        raw._enriched = false; raw.category = 'Unenriched'; jpHead++;
+      } else if (reason === 'invalid_content' || reason === 'skip_sealed' || reason === 'false_slang') {
+        if (/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(raw.meaning || '')) raw.meaning = '';
+        if (!isValidEnglishExample(raw.example)) { raw.example = ''; badEx++; }
+        raw.category = raw.word.length > 65 ? 'Passage' : 'Unenriched'; raw._enriched = false; rescued++;
+      } else if (reason === 'invalid_cat') { raw.category = 'B2'; catFixed++; }
+      if (raw.word.length > 75 && raw.category !== 'Passage' && raw.category !== 'Unenriched') { raw.category = 'Passage'; catFixed++; }
+      const k = normKey(raw.word);
+      if (seen.has(k)) {
+        const prev = seen.get(k);
+        if ((!prev._enriched && raw._enriched) || raw.level > prev.level || (raw.updatedAt || 0) > (prev.updatedAt || 0)) {
+          const idx = cleaned.indexOf(prev); if (idx >= 0) cleaned[idx] = raw; seen.set(k, raw);
+        }
+        merged++;
+      } else { seen.set(k, raw); cleaned.push(raw); }
+    }
+    const total = rescued + merged + catFixed + jpHead + badEx;
+    if (total > 0) {
+      deck = cleaned;
+      logPatrol(`ローカル修復: 日本語見出し${jpHead} / 救出${rescued} / 重複統合${merged} / 分類${catFixed}`);
+      localStorage.setItem(STORAGE_DECK, JSON.stringify(deck));
+    }
+    if (!silent) {
+      renderPatrolReport(); buildQueue(); render();
+      showToast(total > 0 ? `修復完了（${total}件）` : 'ローカル構造はすべて正常です');
+    }
+    return total;
+  }
+
+  function analyzeDeckHealth() {
+    let brokenCount = 0, jpHeadCount = 0, untaggedTopics = 0, dupes = 0;
+    const seen = new Set();
+    for (const it of deck) {
+      const b = isCardBroken(it);
+      if (b === 'japanese_headword') jpHeadCount++;
+      else if (b) brokenCount++;
+      if (it._enriched && (!it.topics || it.topics.length === 0)) untaggedTopics++;
+      const k = normKey(it.word);
+      if (seen.has(k)) dupes++; else seen.add(k);
+    }
+    return { brokenCount, jpHeadCount, untaggedTopics, dupes };
+  }
+
+  function logPatrol(msg) {
+    const box = $('patrolLogBox');
+    if (box) box.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + box.textContent.slice(0, 5000);
+  }
+
+  function renderPatrolReport() {
+    const h = analyzeDeckHealth(), unenriched = deck.filter(i => !i._enriched).length;
+    const errCount = h.brokenCount + h.jpHeadCount + h.dupes;
+    const badge = $('patrolBadge'), btn = $('btnOpenPatrol');
+    btn.classList.toggle('danger', errCount > 0);
+    btn.classList.toggle('ok', errCount === 0 && unenriched === 0 && !state.activeAiJob);
+    if (errCount + unenriched > 0) { badge.textContent = errCount + unenriched; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
+
+    $('patrolReportBody').innerHTML = `
+      <div class="kv-row"><span>総単語数</span><strong class="num">${deck.length} 件</strong></div>
+      <div class="kv-row"><span>AI補完・修復待ち</span><strong class="num" style="color:${unenriched ? 'var(--amber)' : 'var(--green)'}">${unenriched} 件</strong></div>
+      <div class="kv-row"><span>日本語見出し混入</span><strong class="num" style="color:${h.jpHeadCount ? 'var(--red)' : 'var(--green)'}">${h.jpHeadCount} 件</strong></div>
+      <div class="kv-row"><span>例文欠損・重複</span><strong class="num" style="color:${(h.brokenCount + h.dupes) ? 'var(--red)' : 'var(--green)'}">${h.brokenCount + h.dupes} 件</strong></div>
+      <div class="kv-row"><span>分野ジャンル未設定</span><strong class="num" style="color:${h.untaggedTopics ? '#a5b4fc' : 'var(--green)'}">${h.untaggedTopics} 件</strong></div>
+    `;
+  }
+
+  function updateLiveMonitorUI() {
+    const banner = $('liveBanner'), dot = $('bannerDot'), txt = $('bannerText');
+    const b10 = $('btnBannerEnrich10'), bAll = $('btnBannerEnrichAll'), bStop = $('btnBannerStop');
+    const titleEl = $('patrolLiveTitle'), detailEl = $('patrolLiveDetail'), fillEl = $('patrolProgressFill'), stopBtn = $('btnPatrolStopAll');
+    $('btnModalToggleWatchdog').textContent = `裏監視: ${settings.autoWatchdog ? 'ON' : 'OFF'}`;
+
+    const unenriched = deck.filter(i => !i._enriched).length;
+    const coolLeft = Math.ceil((state.rateLimitCooldownUntil - Date.now()) / 1000);
+
+    if (state.activeAiJob) {
+      const p = state.jobProgress, pct = p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : 50;
+      banner.className = 'live-banner working'; dot.className = 'status-dot cyan';
+      txt.textContent = `${p.label} (${p.done}/${p.total}件)`;
+      b10.classList.add('hidden'); bAll.classList.add('hidden'); bStop.classList.remove('hidden');
+      titleEl.textContent = `実行中: ${p.label}`; detailEl.textContent = `${p.done} / ${p.total} 件完了 (${pct}%)`;
+      fillEl.style.width = `${pct}%`; stopBtn.classList.remove('hidden');
+      return;
+    }
+
+    stopBtn.classList.add('hidden');
+    fillEl.style.width = unenriched === 0 ? '100%' : `${Math.round(((deck.length - unenriched) / Math.max(1, deck.length)) * 100)}%`;
+
+    if (coolLeft > 0) {
+      banner.className = 'live-banner warn'; dot.className = 'status-dot amber';
+      txt.textContent = `API制限クールダウン中（あと ${coolLeft}秒 / 未補完 ${unenriched}件）`;
+      b10.classList.add('hidden'); bAll.classList.add('hidden'); bStop.classList.add('hidden');
+      titleEl.textContent = `クールダウン中 (${coolLeft}s)`; detailEl.textContent = '自動で再開します。';
+    } else if (unenriched > 0) {
+      banner.className = 'live-banner warn'; dot.className = 'status-dot amber';
+      txt.textContent = `未補完・要修復カード ${unenriched}件`;
+      b10.classList.remove('hidden'); bAll.classList.remove('hidden'); bStop.classList.add('hidden');
+      titleEl.textContent = settings.autoWatchdog ? `自動監視待機（次回 ${state.watchdogCountdown}s）` : '自動監視: OFF';
+      detailEl.textContent = `残り ${unenriched}件。英文短縮防止ガード有効。`;
+    } else {
+      // Clean state -> hide the banner completely for an uncluttered, stylish study screen!
+      banner.className = 'live-banner hidden';
+      titleEl.textContent = settings.autoWatchdog ? `全 ${deck.length}件 正常（次回点検 ${state.watchdogCountdown}s）` : '自動監視: OFF';
+      detailEl.textContent = '異常なし。品質監査から細部の抜き打ちチェックが可能です。';
+    }
+  }
+
+  // ===================== STORAGE / STATS / QUEUE =====================
+  function persistLocalOnly() {
+    localStorage.setItem(STORAGE_DECK, JSON.stringify(deck));
+    localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+    saveDeleted();
+    updateStats();
+  }
+  function saveAll(opts = {}) {
+    if (opts.settingsChanged) settings.updatedAt = Date.now();
+    runLocalAutoHeal(true);
+    persistLocalOnly();
+    if (!opts.skipSync) scheduleAutoSync();
+  }
+  function loadAll() {
+    try { settings = { ...settings, ...JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || '{}') }; } catch {}
+    try { syncCfg = { ...syncCfg, ...JSON.parse(localStorage.getItem(STORAGE_SYNC) || '{}') }; } catch {}
+    try { deletedIds = JSON.parse(localStorage.getItem(STORAGE_DELETED) || '{}') || {}; } catch { deletedIds = {}; }
+    try { recentSearches = JSON.parse(localStorage.getItem(STORAGE_SEARCHES) || '[]') || []; } catch { recentSearches = []; }
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_DECK) || 'null');
+      deck = (Array.isArray(d) && d.length > 0) ? d.map(x => makeItem(x, false)) : SEED_DATA.map(x => makeItem(x, true));
+      runLocalAutoHeal(true);
+      localStorage.setItem(STORAGE_DECK, JSON.stringify(deck));
+    } catch { deck = SEED_DATA.map(x => makeItem(x, true)); }
+    applySettingsToInputs();
+    populateSyncInputs();
+    renderNavTabs();
+    updateSyncUI();
+  }
+
+  const getActiveWordForAccent = item => settings.accent === 'en-GB' && item.ukWord ? item.ukWord : settings.accent === 'en-US' && item.usWord ? item.usWord : item.word;
+  const getActiveIpa = item => settings.accent === 'en-GB' ? (item.ipaUK || item.ipa || item.ipaUS || '') : (item.ipaUS || item.ipa || item.ipaUK || '');
+  const renderRegionBadge = item => item.region === 'UK' ? `<span class="badge badge-uk">🇬🇧 UK</span>` : item.region === 'US_MANIAC' ? `<span class="badge badge-usm">🇺🇸 US</span>` : '';
+  const renderTopicBadges = item => (!Array.isArray(item.topics) || !item.topics.length) ? '' : item.topics.map(t => `<span class="badge">${esc(t)}</span>`).join('');
+
+  function extractKeyPronWords(item) {
+    if (Array.isArray(item.pronTargets) && item.pronTargets.length > 0) return item.pronTargets;
+    const baseText = getActiveWordForAccent(item), words = baseText.split(/\s+/).filter(Boolean);
+    if (words.length <= 5 && item.category !== 'Passage') return [baseText];
+    const cleaned = words.map(w => w.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, '')).filter(w => w.length >= 5 && !STOP_WORDS.has(w.toLowerCase()));
+    const unique = [...new Set(cleaned)].sort((a, b) => b.length - a.length);
+    return unique.length > 0 ? unique.slice(0, 4) : [words[0]];
+  }
+
+  function updateLayoutButton() {
+    const isFeed = isFeedLayoutActive();
+    $('btnToggleLayout').textContent = settings.layoutMode === 'auto' ? (isFeed ? '自動・縦' : '自動・1枚') : (settings.layoutMode === 'feed' ? '縦固定' : '1枚固定');
+  }
+  function updateVoiceButtons() {
+    $('btnToggleAccent').textContent = settings.accent === 'en-US' ? '🇺🇸 US' : '🇬🇧 UK';
+    $('btnToggleSpeed').textContent = settings.rate === 1.0 ? '1.0x' : '0.75x';
+  }
+
+  // Dropdown filters
+  function matchStatus(it, val, now) {
+    if (val === 'due') return it.nextReview <= now;
+    if (val === 'new') return it.level === 0;
+    if (val === 'learning') return it.level >= 1 && it.level <= 4;
+    if (val === 'mastered') return it.level >= 5;
+    if (val === 'unenriched') return !it._enriched;
+    if (val === 'broken') return Boolean(isCardBroken(it));
+    return true;
+  }
+  function matchCat(it, val) {
+    if (val === 'ALL') return true;
+    if (val === 'UK_ONLY') return it.region === 'UK';
+    if (val === 'US_UK_DIFF') return Boolean(it.ukUsDiff || (it.usWord && it.ukWord));
+    return it.category === val;
+  }
+  function matchTopic(it, val) {
+    if (val === 'ALL') return true;
+    if (val === 'UNTAGGED') return !it.topics || it.topics.length === 0;
+    return Array.isArray(it.topics) && it.topics.includes(val);
+  }
+  function closeAllDropdowns() { ['Status', 'Cat', 'Topic'].forEach(k => { $(`btn${k}Dropdown`).classList.remove('open'); $(`menu${k}Dropdown`).classList.remove('open'); }); }
+  function renderDropdowns() {
+    const now = Date.now();
+    const sBase = deck.filter(i => matchCat(i, state.catFilter) && matchTopic(i, state.topicFilter));
+    const curS = STATUS_OPTIONS.find(o => o.val === state.statusFilter) || STATUS_OPTIONS[0];
+    $('statusCurrentLabel').textContent = `${curS.label.split('（')[0]} (${sBase.filter(i => matchStatus(i, state.statusFilter, now)).length})`;
+    $('menuStatusDropdown').innerHTML = STATUS_OPTIONS.map(o => `<button class="dropdown-item ${o.val === state.statusFilter ? 'active' : ''}" data-status-val="${o.val}"><span>${esc(o.label)}</span><span class="dropdown-count">${sBase.filter(i => matchStatus(i, o.val, now)).length}</span></button>`).join('');
+
+    const cBase = deck.filter(i => matchStatus(i, state.statusFilter, now) && matchTopic(i, state.topicFilter));
+    const curC = CAT_OPTIONS.find(o => o.val === state.catFilter) || CAT_OPTIONS[0];
+    $('catCurrentLabel').textContent = `${curC.label.split('（')[0]} (${cBase.filter(i => matchCat(i, state.catFilter)).length})`;
+    $('menuCatDropdown').innerHTML = CAT_OPTIONS.map(o => `<button class="dropdown-item ${o.val === state.catFilter ? 'active' : ''}" data-cat-val="${o.val}"><span>${esc(o.label)}</span><span class="dropdown-count">${cBase.filter(i => matchCat(i, o.val)).length}</span></button>`).join('');
+
+    const topicOpts = [{ val: 'ALL', label: 'すべて' }, ...TOPICS_LIST.map(t => ({ val: t, label: t })), { val: 'UNTAGGED', label: '未分類のみ' }];
+    const tBase = deck.filter(i => matchStatus(i, state.statusFilter, now) && matchCat(i, state.catFilter));
+    const curT = topicOpts.find(o => o.val === state.topicFilter) || topicOpts[0];
+    $('topicCurrentLabel').textContent = `${curT.label} (${tBase.filter(i => matchTopic(i, state.topicFilter)).length})`;
+    $('menuTopicDropdown').innerHTML = topicOpts.map(o => `<button class="dropdown-item ${o.val === state.topicFilter ? 'active' : ''}" data-topic-val="${esc(o.val)}"><span>${esc(o.label)}</span><span class="dropdown-count">${tBase.filter(i => matchTopic(i, o.val)).length}</span></button>`).join('');
+
+    $('menuStatusDropdown').querySelectorAll('[data-status-val]').forEach(b => b.onclick = () => { state.statusFilter = b.dataset.statusVal; closeAllDropdowns(); buildQueue(); render(); });
+    $('menuCatDropdown').querySelectorAll('[data-cat-val]').forEach(b => b.onclick = () => { state.catFilter = b.dataset.catVal; closeAllDropdowns(); buildQueue(); render(); });
+    $('menuTopicDropdown').querySelectorAll('[data-topic-val]').forEach(b => b.onclick = () => { state.topicFilter = b.dataset.topicVal; closeAllDropdowns(); buildQueue(); render(); });
+  }
+
+  function buildQueue(keepCurrentId = null) {
+    stopPronTest();
+    const now = Date.now();
+    state.queue = deck.filter(it => matchStatus(it, state.statusFilter, now) && matchCat(it, state.catFilter) && matchTopic(it, state.topicFilter));
+    state.currentIndex = keepCurrentId ? Math.max(0, state.queue.findIndex(x => x.id === keepCurrentId)) : 0;
+    state.revealed = false; state.quizAnswered = false; state.quizOptsMap = {}; state.hintLevel = 0;
+    state.pronTargetIdx = 0; state.pronResultHtml = ''; state.feedLimit = 25;
+  }
+
+  function updateStats() {
+    const now = Date.now();
+    $('statDue').textContent = deck.filter(i => i.nextReview <= now).length;
+    $('statLearning').textContent = deck.filter(i => i.level >= 1 && i.level <= 4).length;
+    $('statMastered').textContent = deck.filter(i => i.level >= 5).length;
+    $('statTotal').textContent = deck.length;
+    $('btnUndo').classList.toggle('hidden', !state.lastAction);
+    renderDropdowns(); renderPatrolReport(); updateLiveMonitorUI(); updateSyncUI();
+  }
+
+  function moveCard(delta) {
+    stopPronTest(); if (!state.queue.length) return;
+    state.currentIndex = (state.currentIndex + delta + state.queue.length) % state.queue.length;
+    state.revealed = false; state.quizAnswered = false; state.hintLevel = 0; state.pronTargetIdx = 0; state.pronResultHtml = ''; render();
+  }
+
+  function gradeCard(item, rating) {
+    stopPronTest();
+    state.lastAction = { id: item.id, snapshot: JSON.parse(JSON.stringify({ level: item.level, nextReview: item.nextReview, intervalDays: item.intervalDays, reps: item.reps, history: item.history, updatedAt: item.updatedAt })) };
+    const now = Date.now(), day = 86400000;
+    let nextLevel = item.level, nextMs = now, intervalDays = 0;
+    if (rating === 'again') { nextLevel = 0; nextMs = now + 600000; }
+    else if (rating === 'hard') { intervalDays = 1; nextMs = now + day; }
+    else if (rating === 'good') { nextLevel = Math.min(5, item.level + 1); intervalDays = INTERVALS[nextLevel]; nextMs = now + intervalDays * day; }
+    else if (rating === 'easy') { nextLevel = Math.min(5, item.level + 2); intervalDays = INTERVALS[nextLevel]; nextMs = now + intervalDays * day; }
+    item.level = nextLevel; item.nextReview = nextMs; item.intervalDays = intervalDays;
+    item.reps += 1; item.history.push({ time: now, rating, level: nextLevel });
+    item.updatedAt = now;
+    delete state.quizOptsMap[item.id];
+    state.expandedIds.delete(item.id);
+    saveAll();
+
+    const idx = state.queue.findIndex(x => x.id === item.id);
+    if (state.statusFilter === 'due' && rating !== 'again' && idx >= 0) {
+      state.queue.splice(idx, 1); if (state.currentIndex >= state.queue.length) state.currentIndex = 0;
+    } else if (rating === 'again' && !isFeedLayoutActive() && idx >= 0 && state.queue.length > 1) {
+      const [moved] = state.queue.splice(idx, 1); state.queue.push(moved); if (state.currentIndex >= state.queue.length) state.currentIndex = 0;
+    } else if (!isFeedLayoutActive()) {
+      state.currentIndex = (state.currentIndex + 1) % Math.max(1, state.queue.length);
+    }
+    state.revealed = false; state.quizAnswered = false; state.hintLevel = 0; state.pronTargetIdx = 0; state.pronResultHtml = ''; render();
+  }
+
+  function undoLast() {
+    if (!state.lastAction) return;
+    const item = deck.find(x => x.id === state.lastAction.id);
+    if (item) { Object.assign(item, state.lastAction.snapshot); item.updatedAt = Date.now(); saveAll(); }
+    state.lastAction = null; buildQueue(item ? item.id : null); render(); showToast('直前の評価を取り消しました');
+  }
+
+  function jumpToCardInStudy(cardId) {
+    state.statusFilter = 'all'; state.catFilter = 'ALL'; state.topicFilter = 'ALL';
+    buildQueue(cardId);
+    state.revealed = false;
+    state.expandedIds.add(cardId);
+    switchMode('flashcard');
+  }
+
+  // ===================== SPEECH & PRONUNCIATION =====================
+  let cachedVoices = [];
+  function loadVoices() { if ('speechSynthesis' in window) cachedVoices = window.speechSynthesis.getVoices(); }
+  if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+  function pickVoice(lang) {
+    const prefix = lang.toLowerCase();
+    return cachedVoices.find(v => v.lang.toLowerCase().replace('_','-') === prefix && /natural|google|samantha|daniel|karen|serena|kate/i.test(v.name))
+      || cachedVoices.find(v => v.lang.toLowerCase().startsWith(prefix.slice(0,2)) && v.lang.toLowerCase().includes(prefix.slice(3)));
+  }
+  function speak(text, forceAccent = null) {
+    if (!('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const lang = forceAccent || settings.accent, voice = pickVoice(lang);
+    const chunks = text.length > 160 ? (text.match(/[^.!?\n]+[.!?\n]*/g) || [text]) : [text];
+    chunks.forEach(ch => {
+      const clean = ch.trim(); if (!clean) return;
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = lang; u.rate = settings.rate; if (voice) u.voice = voice;
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length, dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i; for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return dp[m][n];
+  }
+  function similarity(a, b) {
+    const na = a.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim(), nb = b.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+    if (!na || !nb) return 0; if (na === nb) return 100;
+    return Math.round((1 - levenshtein(na, nb) / Math.max(na.length, nb.length)) * 100);
+  }
+  function stopPronTest() { if (activeRecognition) { try { activeRecognition.abort(); } catch {} activeRecognition = null; } state.pronListening = false; }
+  function startPronTest(targetText, cardId) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { state.pronResultCardId = cardId; state.pronResultHtml = `<span style="color:var(--red);">音声認識非対応ブラウザです</span>`; render(); return; }
+    if (state.pronListening) { stopPronTest(); render(); return; }
+    stopPronTest();
+    const rec = new SR(); rec.lang = settings.accent; rec.interimResults = false; rec.maxAlternatives = 5;
+    activeRecognition = rec; state.pronListening = true; state.pronResultCardId = cardId;
+    state.pronResultHtml = `<span style="color:#a5b4fc;">聴き取り中... (${settings.accent === 'en-GB' ? 'UK' : 'US'})</span>`;
+    render();
+    rec.onresult = ev => {
+      state.pronListening = false; activeRecognition = null;
+      const alts = []; for (let i = 0; i < ev.results[0].length; i++) alts.push(ev.results[0][i].transcript);
+      let bestScore = -1, bestTxt = alts[0] || '';
+      for (const t of alts) { const sc = similarity(targetText, t); if (sc > bestScore) { bestScore = sc; bestTxt = t; } }
+      const heard = new Set(bestTxt.toLowerCase().replace(/[^a-z0-9\s']/g, '').split(/\s+/));
+      const feedback = targetText.split(/\s+/).filter(Boolean).map(w => {
+        const cw = w.toLowerCase().replace(/[^a-z0-9']/g, '');
+        const hit = heard.has(cw) || Array.from(heard).some(h => similarity(cw, h) >= 80);
+        return `<span class="${hit ? 'word-ok' : 'word-miss'}">${esc(w)}</span>`;
+      }).join(' ');
+      const tag = bestScore >= 85 ? `<strong style="color:var(--green);">Excellent ${bestScore}%</strong>` : bestScore >= 60 ? `<strong style="color:var(--amber);">Good ${bestScore}%</strong>` : `<strong style="color:var(--red);">Retry ${bestScore}%</strong>`;
+      state.pronResultHtml = `<div>${tag} <span style="font-size:0.78rem; color:var(--muted);">"${esc(bestTxt)}"</span></div><div style="margin-top:4px;">${feedback}</div>`;
+      render();
+    };
+    rec.onerror = err => {
+      state.pronListening = false; activeRecognition = null;
+      state.pronResultHtml = `<span style="color:var(--red);">${esc(err.error === 'not-allowed' ? 'マイク許可が必要です' : err.error === 'no-speech' ? '音声が検出されませんでした' : err.error)}</span>`;
+      render();
+    };
+    rec.onend = () => { if (state.pronListening) { state.pronListening = false; activeRecognition = null; render(); } };
+    try { rec.start(); } catch (e) { state.pronListening = false; state.pronResultHtml = `<span style="color:var(--red);">${esc(e.message)}</span>`; render(); }
+  }
+
+  // ===================== FEATURE GENERATORS =====================
+  async function toggleRegisterFeature(item) {
+    if (state.openRegIds.has(item.id)) { state.openRegIds.delete(item.id); render(); return; }
+    state.openRegIds.add(item.id); if (item.registerLevels) { render(); return; }
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    state.loadingFeatureKey = `reg_${item.id}`; render();
+    try {
+      const prompt = `英語表現 "${item.word}"（意味: ${item.meaning || '文脈参照'}）について、同じ意味を伝える3段階の言い換えを作成し純粋なJSONのみ出力してください。
+{"formal":"C1/C2の丁寧・ビジネス・論文風表現","formalJa":"その訳と場面","casual":"日常会話の標準的な言い換え","casualJa":"その訳","slang":"砕けたネイティブスラング(UKなら(UK)付記)","slangJa":"その訳","tpoNote":"使い分け・ニュアンスの違い解説"}`;
+      const res = await callGemini({ prompt, useGoogleSearch: false });
+      const obj = Array.isArray(res) ? res[0] : res;
+      if (obj && obj.formal && obj.casual) { item.registerLevels = obj; item.updatedAt = Date.now(); saveAll(); }
+    } catch (e) { showToast('生成エラー: ' + e.message); state.openRegIds.delete(item.id); }
+    finally { state.loadingFeatureKey = null; render(); }
+  }
+
+  async function toggleEtymologyFeature(item) {
+    if (state.openEtymIds.has(item.id)) { state.openEtymIds.delete(item.id); render(); return; }
+    state.openEtymIds.add(item.id); if (item.etymology) { render(); return; }
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    state.loadingFeatureKey = `etym_${item.id}`; render();
+    try {
+      const prompt = `英語表現 "${item.word}"（または文中の核となる難単語・イディオム）を語源パーツやイメージ構成要素に分解し、覚えやすい記憶マップを純粋なJSONのみ出力してください。
+{"target":"分解した単語・表現","parts":[{"chunk":"接頭辞/パーツ1","meaning":"コアイメージ・意味"},{"chunk":"語根/パーツ2","meaning":"意味"}],"story":"全体の語源ストーリーと一発で覚えるコツ（日本語）"}`;
+      const res = await callGemini({ prompt, useGoogleSearch: false });
+      const obj = Array.isArray(res) ? res[0] : res;
+      if (obj && Array.isArray(obj.parts)) { item.etymology = obj; item.updatedAt = Date.now(); saveAll(); }
+    } catch (e) { showToast('分解エラー: ' + e.message); state.openEtymIds.delete(item.id); }
+    finally { state.loadingFeatureKey = null; render(); }
+  }
+
+  // ===================== RENDERERS =====================
+  function buildCardBodyHtml(item, idxInQueue, isFeed) {
+    const activeWord = getActiveWordForAccent(item), activeIpa = getActiveIpa(item);
+    const isLong = activeWord.length > 55 || item.category === 'Passage';
+    const nextGood = INTERVALS[Math.min(5, item.level + 1)], nextEasy = INTERVALS[Math.min(5, item.level + 2)];
+    const pronTargets = extractKeyPronWords(item), isPronOpen = state.pronPanelOpenId === item.id;
+    const safeIdx = Math.min(state.pronTargetIdx, pronTargets.length - 1), activePronTarget = pronTargets[safeIdx] || activeWord;
+    const isRevealed = isFeed ? state.expandedIds.has(item.id) : state.revealed;
+    const isRegOpen = state.openRegIds.has(item.id), isEtymOpen = state.openEtymIds.has(item.id);
+    const isRegLoad = state.loadingFeatureKey === `reg_${item.id}`, isEtymLoad = state.loadingFeatureKey === `etym_${item.id}`;
+
+    let counterpart = '';
+    if (item.usWord && item.ukWord) {
+      const lbl = settings.accent === 'en-GB' ? `🇺🇸 US: <strong>${esc(item.usWord)}</strong>` : `🇬🇧 UK: <strong>${esc(item.ukWord)}</strong>`;
+      const val = settings.accent === 'en-GB' ? item.usWord : item.ukWord, lng = settings.accent === 'en-GB' ? 'en-US' : 'en-GB';
+      counterpart = `<div class="dialect-pill">${lbl} <button class="btn btn-xs btn-ghost" data-speak-txt="${esc(val)}" data-speak-lang="${lng}">${ICO.vol}</button></div>`;
+    } else if (item.ukUsDiff) {
+      counterpart = `<div class="dialect-pill">${esc(item.ukUsDiff)}</div>`;
+    }
+
+    return `
+      <article class="study-card ${isFeed ? 'feed-item' : ''}" data-card-id="${esc(item.id)}">
+        <div class="card-top">
+          <div class="card-badges">
+            <span class="badge ${catClass(item.category)}">${esc(item.category)}</span>
+            ${renderRegionBadge(item)} ${renderTopicBadges(item)}
+            ${isCardBroken(item) ? `<span class="badge badge-err">要修復</span>` : ''}
+            <span class="badge num">Lv.${item.level}</span>
+            <span class="card-idx">${idxInQueue + 1} / ${state.queue.length}</span>
+          </div>
+          <div class="card-head-actions">
+            <button class="btn btn-xs btn-ghost" data-action="enrich" title="${item._enriched ? 'AIで再補完' : 'AIで補完'}">${ICO.spark} ${item._enriched ? '' : '補完'}</button>
+            <button class="btn btn-xs btn-ghost" data-action="edit" title="編集">${ICO.edit}</button>
+          </div>
+        </div>
+
+        <div class="headword ${isLong ? 'long-text' : ''}">${esc(activeWord)}</div>
+        ${counterpart}
+
+        ${activeIpa || item.pronunciationTip ? `
+          <div class="ipa-line">
+            ${activeIpa ? `<span class="ipa-code">${settings.accent === 'en-GB' ? 'UK' : 'US'} ${esc(activeIpa)}</span>` : ''}
+            ${item.pronunciationTip ? `<span class="pron-tip">${esc(item.pronunciationTip)}</span>` : ''}
+          </div>
+        ` : ''}
+
+        <div class="card-tools">
+          <button class="btn btn-sm btn-primary" data-speak-txt="${esc(activeWord)}">${ICO.vol} 発音</button>
+          <button class="btn btn-sm ${isPronOpen ? 'active-accent' : ''}" data-action="toggle-pron">${ICO.mic} テスト</button>
+          <button class="btn btn-sm ${isRegOpen ? 'active-accent' : ''}" data-action="toggle-reg">${ICO.swap} ${isRegLoad ? '生成中…' : '3段階'}</button>
+          <button class="btn btn-sm ${isEtymOpen ? 'btn-purple' : ''}" data-action="toggle-etym">${ICO.dna} ${isEtymLoad ? '分解中…' : '語源'}</button>
+        </div>
+
+        ${isRegOpen && item.registerLevels ? `
+          <div class="feature-box">
+            <div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div>
+            <div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(item.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.formalJa)}</div></div>
+            <div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(item.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.casualJa)}</div></div>
+            <div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(item.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.slangJa)}</div></div>
+            ${item.registerLevels.tpoNote ? `<div style="margin-top:8px; font-size:0.78rem; color:var(--muted);">${esc(item.registerLevels.tpoNote)}</div>` : ''}
+          </div>
+        ` : ''}
+
+        ${isEtymOpen && item.etymology ? `
+          <div class="feature-box">
+            <div class="feature-title" style="color:var(--purple);">語源・イメージ分解 — ${esc(item.etymology.target || activeWord)}</div>
+            <div class="etym-parts">
+              ${(item.etymology.parts || []).map((p, i) => `${i > 0 ? '<span style="color:var(--muted);">+</span>' : ''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}
+            </div>
+            <div style="font-size:0.82rem; color:var(--text-2);">${esc(item.etymology.story)}</div>
+          </div>
+        ` : ''}
+
+        ${isPronOpen ? `
+          <div class="feature-box">
+            <div class="feature-title">発音テスト</div>
+            <div class="pron-targets">${pronTargets.map((t, i) => `<button class="target-pill ${i === safeIdx ? 'active' : ''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm ${state.pronListening ? 'btn-mic-active' : 'btn-primary'}" data-action="start-pron" data-pron-target="${esc(activePronTarget)}">${ICO.mic} ${state.pronListening ? '聴き取り中…' : `「${esc(activePronTarget)}」`}</button>
+              <button class="btn btn-sm" data-speak-txt="${esc(activePronTarget)}">${ICO.vol} お手本</button>
+            </div>
+            ${state.pronResultCardId === item.id && state.pronResultHtml ? `<div style="margin-top:10px; font-size:0.84rem;">${state.pronResultHtml}</div>` : ''}
+          </div>
+        ` : ''}
+
+        ${item.example ? `
+          <div class="example-box">
+            <div class="example-en">${esc(item.example)}</div>
+            <button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}" title="例文を聴く">${ICO.vol}</button>
+          </div>
+        ` : `<div class="sub-block" style="color:var(--muted); margin-bottom:14px;">英語例文は未生成です（右上の ✨ で自動補完できます）</div>`}
+
+        ${!isRevealed ? (isFeed ? `
+          <button class="btn btn-white" style="width:100%; padding:10px;" data-action="reveal">意味・解説を見る</button>
+        ` : `
+          <div class="reveal-actions">
+            <button class="btn btn-white" style="width:100%; padding:12px; font-size:0.9rem;" data-action="reveal">意味・解説を見る</button>
+            <div class="reveal-sub-nav"><button class="btn btn-sm" data-action="prev">← 前へ</button><button class="btn btn-sm" data-action="next">次へ →</button></div>
+          </div>
+        `) : `
+          <div class="answer-area">
+            <div class="meaning-main">${esc(item.meaning || '（未設定：AI補完待ち）')}</div>
+            <div class="sub-grid">
+              ${item.exampleJa ? `<div class="sub-block"><div class="sub-title">和訳</div>${esc(item.exampleJa)}</div>` : ''}
+              ${item.exampleIdioms ? `<div class="sub-block" style="border-color:rgba(251,191,36,0.25);"><div class="sub-title" style="color:var(--amber);">文中の重要表現</div>${esc(item.exampleIdioms)}</div>` : ''}
+              ${item.related ? `<div class="sub-block"><div class="sub-title">関連・言い換え</div>${esc(item.related)}</div>` : ''}
+              ${item.trivia ? `<div class="sub-block"><div class="sub-title">ニュアンス・背景</div>${esc(item.trivia)}</div>` : ''}
+            </div>
+            <div class="srs-grid">
+              <button class="srs-btn srs-again" data-rate="again">Again<small>10分後</small></button>
+              <button class="srs-btn srs-hard" data-rate="hard">Hard<small>1日後</small></button>
+              <button class="srs-btn srs-good" data-rate="good">Good<small>${nextGood}日後</small></button>
+              <button class="srs-btn srs-easy" data-rate="easy">Easy<small>${nextEasy}日後</small></button>
+            </div>
+            ${isFeed ? `<button class="btn btn-xs btn-ghost" style="width:100%; margin-top:10px;" data-action="hide">閉じる</button>` : `
+              <div class="card-nav-row"><button class="btn btn-xs btn-ghost" data-action="prev">← 前へ</button><button class="btn btn-xs btn-ghost" id="btnHideAnswer" data-action="hide">隠す</button><button class="btn btn-xs btn-ghost" data-action="next">スキップ →</button></div>
+            `}
+          </div>
+        `}
+      </article>
+    `;
+  }
+
+  function render() {
+    updateStats();
+    const root = $('studyContainer');
+    if (state.mode === 'search') { renderSearchView(root); return; }
+    if (state.mode === 'list') { renderListView(root); return; }
+    if (state.mode === 'reader') { renderReaderView(root); return; }
+
+    if (!state.queue.length) {
+      root.innerHTML = `<div class="study-card empty-state"><h3>この条件で学習するカードはありません</h3><p style="font-size:0.86rem; margin-bottom:16px;">フィルターを広げるか、「抽出」「検索」から新しい表現を追加できます。</p><button class="btn btn-primary" id="btnResetFiltersEmpty">すべてのカードを表示</button></div>`;
+      $('btnResetFiltersEmpty').onclick = () => { state.statusFilter = 'all'; state.catFilter = 'ALL'; state.topicFilter = 'ALL'; buildQueue(); render(); };
+      return;
+    }
+
+    if (state.mode === 'flashcard') {
+      const isFeed = isFeedLayoutActive();
+      if (isFeed) {
+        const visible = state.queue.slice(0, state.feedLimit), rem = state.queue.length - visible.length;
+        root.innerHTML = `<div class="feed-stack">${visible.map((it, i) => buildCardBodyHtml(it, i, true)).join('')}</div>${rem > 0 ? `<button class="btn" style="width:100%; padding:12px; margin-top:12px;" id="btnLoadMoreFeed">さらに25件読み込む（残 ${rem}件）</button>` : ''}`;
+        if ($('btnLoadMoreFeed')) $('btnLoadMoreFeed').onclick = () => { state.feedLimit += 25; render(); };
+      } else {
+        root.innerHTML = buildCardBodyHtml(state.queue[state.currentIndex] || state.queue[0], state.currentIndex, false);
+      }
+      bindCardEvents(root, isFeed);
+    } else if (state.mode === 'quiz') renderQuiz(root, state.queue[state.currentIndex] || state.queue[0]);
+    else if (state.mode === 'typing') renderTyping(root, state.queue[state.currentIndex] || state.queue[0]);
+  }
+
+  function bindCardEvents(root, isFeed) {
+    root.querySelectorAll('.study-card').forEach(cardEl => {
+      const item = deck.find(x => x.id === cardEl.dataset.cardId); if (!item) return;
+      cardEl.querySelectorAll('[data-speak-txt]').forEach(b => b.onclick = () => speak(b.dataset.speakTxt, b.dataset.speakLang || null));
+      cardEl.querySelectorAll('[data-pidx]').forEach(p => p.onclick = () => { stopPronTest(); state.pronTargetIdx = Number(p.dataset.pidx); state.pronResultHtml = ''; render(); });
+      cardEl.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => gradeCard(item, b.dataset.rate));
+      const act = n => cardEl.querySelector(`[data-action="${n}"]`);
+      if (act('enrich')) act('enrich').onclick = async () => {
+        if (state.activeAiJob) return;
+        state.activeAiJob = 'manual'; state.jobProgress = { done: 0, total: 1, label: item.word }; updateLiveMonitorUI();
+        try { await enrichBatchWithAutoRetry([item], false, true); state.jobProgress.done = 1; showToast('補完しました'); }
+        catch (e) { showToast('補完エラー: ' + e.message); }
+        finally { state.activeAiJob = null; updateStats(); render(); }
+      };
+      if (act('edit')) act('edit').onclick = () => openEditModal(item.id);
+      if (act('toggle-pron')) act('toggle-pron').onclick = () => { stopPronTest(); state.pronPanelOpenId = state.pronPanelOpenId === item.id ? null : item.id; state.pronTargetIdx = 0; state.pronResultHtml = ''; render(); };
+      if (act('toggle-reg')) act('toggle-reg').onclick = () => toggleRegisterFeature(item);
+      if (act('toggle-etym')) act('toggle-etym').onclick = () => toggleEtymologyFeature(item);
+      if (act('start-pron')) act('start-pron').onclick = e => startPronTest(e.currentTarget.dataset.pronTarget, item.id);
+      if (act('reveal')) act('reveal').onclick = () => { if (isFeed) state.expandedIds.add(item.id); else state.revealed = true; render(); };
+      if (act('hide')) act('hide').onclick = () => { if (isFeed) state.expandedIds.delete(item.id); else state.revealed = false; render(); };
+      if (act('prev')) act('prev').onclick = () => moveCard(-1);
+      if (act('next')) act('next').onclick = () => moveCard(1);
+    });
+  }
+
+  // ===================== DEDICATED SEARCH VIEW =====================
+  function recordSearchHistory(q) {
+    const clean = cleanStr(q); if (!clean || clean.length < 2) return;
+    recentSearches = [clean, ...recentSearches.filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+    localStorage.setItem(STORAGE_SEARCHES, JSON.stringify(recentSearches));
+  }
+
+  function renderSearchView(root) {
+    root.innerHTML = `
+      <div class="search-hero">
+        <div class="search-input-wrap">
+          <span style="color:var(--muted);">${ICO.search}</span>
+          <input id="globalSearchInput" placeholder="英語・日本語で単語帳を検索、またはAI辞書で調査..." value="${esc(state.searchQuery)}" autocomplete="off">
+          <button class="btn btn-xs btn-ghost ${state.searchQuery ? '' : 'hidden'}" id="btnClearSearch">✕</button>
+          <button class="btn btn-sm btn-primary" id="btnRunNetSearch">${ICO.spark} AI辞書</button>
+        </div>
+        <div class="search-meta">
+          <span id="searchMatchCount">全 ${deck.length} 語からリアルタイム検索</span>
+          <span class="kbd-hint"><span class="kbd">Enter</span> でネット＆AI辞書検索</span>
+        </div>
+        ${recentSearches.length ? `
+          <div class="chip-row" id="searchHistoryRow">
+            <span style="font-size:0.7rem; color:var(--muted);">履歴</span>
+            ${recentSearches.map(s => `<button class="history-chip" data-hq="${esc(s)}">${esc(s)}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+      <div id="netDictContainer"></div>
+      <div id="searchResultsList"></div>
+    `;
+    const inp = $('globalSearchInput');
+    inp.oninput = e => {
+      state.searchQuery = e.target.value;
+      $('btnClearSearch').classList.toggle('hidden', !state.searchQuery);
+      updateSearchResultsOnly();
+    };
+    inp.onkeydown = e => {
+      if (e.key === 'Enter' && state.searchQuery.trim()) {
+        recordSearchHistory(state.searchQuery.trim());
+        lookupWordOnlineAndAi(state.searchQuery.trim());
+      }
+    };
+    $('btnClearSearch').onclick = () => {
+      state.searchQuery = ''; state.netDictItem = null; state.netDictError = '';
+      inp.value = ''; $('btnClearSearch').classList.add('hidden');
+      renderNetDictResult(); updateSearchResultsOnly(); inp.focus();
+    };
+    $('btnRunNetSearch').onclick = () => {
+      const q = inp.value.trim();
+      if (!q) { showToast('検索したい言葉を入力してください'); inp.focus(); return; }
+      recordSearchHistory(q);
+      lookupWordOnlineAndAi(q);
+    };
+    root.querySelectorAll('[data-hq]').forEach(b => b.onclick = () => {
+      state.searchQuery = b.dataset.hq; inp.value = state.searchQuery;
+      $('btnClearSearch').classList.remove('hidden');
+      updateSearchResultsOnly();
+    });
+    updateSearchResultsOnly();
+    renderNetDictResult();
+  }
+
+  function updateSearchResultsOnly() {
+    const box = $('searchResultsList'), cnt = $('searchMatchCount');
+    if (!box) return;
+    const rawQ = state.searchQuery.trim(), q = normKey(rawQ);
+    let matches;
+    if (!q) {
+      matches = deck.slice(0, 30);
+      if (cnt) cnt.textContent = `最近のカード ${matches.length} / ${deck.length} 件を表示中`;
+    } else {
+      matches = deck.filter(i =>
+        normKey(i.word).includes(q) || normKey(i.meaning).includes(q) ||
+        normKey(i.ukWord).includes(q) || normKey(i.usWord).includes(q) ||
+        normKey(i.example).includes(q) || normKey(i.trivia).includes(q)
+      ).sort((a, b) => {
+        const aExact = normKey(a.word) === q || normKey(a.word).startsWith(q) ? 0 : 1;
+        const bExact = normKey(b.word) === q || normKey(b.word).startsWith(q) ? 0 : 1;
+        return aExact - bExact;
+      });
+      if (cnt) cnt.textContent = `「${rawQ}」に ${matches.length} 件ヒット`;
+    }
+
+    if (q && !matches.length && !state.netDictLoading && !state.netDictItem) {
+      box.innerHTML = `<div class="study-card empty-state" style="padding:32px 16px;"><h3>単語帳に一致するカードがありません</h3><p style="font-size:0.84rem; margin-bottom:14px;">ネット辞書＋AIで「${esc(rawQ)}」を調べてそのまま追加できます。</p><button class="btn btn-accent" id="btnQuickNetLookup">${ICO.spark} AI辞書で調べる</button></div>`;
+      $('btnQuickNetLookup').onclick = () => { recordSearchHistory(rawQ); lookupWordOnlineAndAi(rawQ); };
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="word-list">
+        ${matches.slice(0, 120).map(i => `
+          <div class="word-row">
+            <div class="word-row-main">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:3px;">
+                <span class="badge ${catClass(i.category)}">${esc(i.category)}</span>
+                ${renderRegionBadge(i)}
+                <span class="badge num">Lv.${i.level}</span>
+              </div>
+              <div class="word-row-title">${highlightMatch(getActiveWordForAccent(i), rawQ)}</div>
+              <div class="word-row-sub">${highlightMatch(i.meaning || '（未補完）', rawQ)}</div>
+            </div>
+            <div class="word-row-actions">
+              <button class="btn btn-xs btn-ghost" data-jump-id="${esc(i.id)}" title="カードで開く">${ICO.card}</button>
+              <button class="btn btn-xs btn-ghost" data-speak-id="${esc(i.id)}" title="発音">${ICO.vol}</button>
+              <button class="btn btn-xs btn-ghost" data-edit-id="${esc(i.id)}" title="編集">${ICO.edit}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    bindRowActions(box);
+  }
+
+  function bindRowActions(container) {
+    container.querySelectorAll('[data-jump-id]').forEach(b => b.onclick = () => jumpToCardInStudy(b.dataset.jumpId));
+    container.querySelectorAll('[data-speak-id]').forEach(b => b.onclick = () => { const it = deck.find(x => x.id === b.dataset.speakId); if (it) speak(getActiveWordForAccent(it)); });
+    container.querySelectorAll('[data-edit-id]').forEach(b => b.onclick = () => openEditModal(b.dataset.editId));
+  }
+
+  // ===================== LIST (DECK LIBRARY) =====================
+  function renderListView(root) {
+    let items = [...state.queue];
+    if (state.listSort === 'alpha') items.sort((a, b) => a.word.localeCompare(b.word));
+    else if (state.listSort === 'due') items.sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
+    else if (state.listSort === 'level_desc') items.sort((a, b) => (b.level || 0) - (a.level || 0));
+
+    root.innerHTML = `
+      <div class="list-toolbar">
+        <span class="num">${items.length} 件表示中</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select class="select" id="listSortSel" style="padding:5px 8px; font-size:0.76rem; width:auto;">
+            <option value="added" ${state.listSort === 'added' ? 'selected' : ''}>追加順</option>
+            <option value="due" ${state.listSort === 'due' ? 'selected' : ''}>復習が近い順</option>
+            <option value="alpha" ${state.listSort === 'alpha' ? 'selected' : ''}>A–Z順</option>
+            <option value="level_desc" ${state.listSort === 'level_desc' ? 'selected' : ''}>レベル高い順</option>
+          </select>
+          <button class="btn btn-xs" id="btnJumpSearch">${ICO.search} 検索へ</button>
+        </div>
+      </div>
+      <div class="word-list" id="libraryList">
+        ${items.slice(0, 150).map(i => `
+          <div class="word-row">
+            <div class="word-row-main">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:3px;">
+                <span class="badge ${catClass(i.category)}">${esc(i.category)}</span> ${renderRegionBadge(i)} ${renderTopicBadges(i)}
+                <span class="badge num">Lv.${i.level}</span>
+              </div>
+              <div class="word-row-title">${esc(getActiveWordForAccent(i))} ${i.ukUsDiff ? `<span style="font-size:0.74rem; color:#67e8f9; font-weight:400;">(${esc(i.ukUsDiff)})</span>` : ''}</div>
+              <div class="word-row-sub">${esc(i.meaning || '（未補完）')}</div>
+            </div>
+            <div class="word-row-actions">
+              <button class="btn btn-xs btn-ghost" data-jump-id="${esc(i.id)}" title="カードで開く">${ICO.card}</button>
+              <button class="btn btn-xs btn-ghost" data-speak-id="${esc(i.id)}">${ICO.vol}</button>
+              <button class="btn btn-xs btn-ghost" data-edit-id="${esc(i.id)}">${ICO.edit}</button>
+            </div>
+          </div>
+        `).join('')}
+        ${items.length > 150 ? `<div style="text-align:center; color:var(--muted); padding:12px; font-size:0.8rem;">先頭150件を表示中（検索タブやフィルターで絞り込めます）</div>` : ''}
+        ${!items.length ? `<div class="study-card empty-state"><h3>該当するカードがありません</h3></div>` : ''}
+      </div>
+    `;
+    $('listSortSel').onchange = e => { state.listSort = e.target.value; render(); };
+    $('btnJumpSearch').onclick = () => switchMode('search');
+    bindRowActions($('libraryList'));
+  }
+
+  // ===================== NET / AI DICTIONARY =====================
+  async function lookupWordOnlineAndAi(queryText) {
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    state.netDictLoading = true; state.netDictItem = null; state.netDictError = '';
+    renderNetDictResult();
+    try {
+      const isJp = hasJapanese(queryText);
+      let webInfo = '';
+      if (!isJp) {
+        try {
+          const [dictRes, wiktRes] = await Promise.allSettled([
+            fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(queryText)}`).then(r => r.ok ? r.json() : null),
+            fetch(`https://en.wiktionary.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(queryText)}&srlimit=2&format=json&origin=*`).then(r => r.ok ? r.json() : null)
+          ]);
+          if (dictRes.status === 'fulfilled' && Array.isArray(dictRes.value) && dictRes.value[0]) {
+            const d = dictRes.value[0];
+            webInfo += `[FreeDictionary] ${d.word}: ${(d.meanings || []).slice(0, 2).map(m => `${m.partOfSpeech}: ${(m.definitions || [])[0]?.definition || ''}`).join(' / ')}\n`;
+          }
+          if (wiktRes.status === 'fulfilled' && wiktRes.value?.query?.search?.length) {
+            webInfo += `[Wiktionary] ${wiktRes.value.query.search.map(s => `${s.title}: ${s.snippet.replace(/<[^>]+>/g, '')}`).join(' | ')}\n`;
+          }
+        } catch {}
+      }
+      const prompt = `あなたはプロの英和・和英辞書およびスラング研究家です。
+検索語: "${queryText}"
+${webInfo ? `参考辞書:\n${webInfo}` : ''}
+${isJp ? `日本語検索のため、"word"には必ず英語表現のみを入れ、"meaning"に日本語の意味を入れてください。` : `明らかなスペルミスがある時のみ"correctedWord"を記入し、正しいフレーズは維持してください。`}
+${SCHEMA_RULES}
+純粋なJSON配列1要素のみ出力:
+[{"correctedWord":"","word":"english_only","category":"C1","region":"NONE","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/.../","ipaUK":"/.../","pronunciationTip":"...","pronTargets":[],"meaning":"日本語の意味","example":"英語の例文","exampleJa":"和訳","exampleIdioms":"","related":"","trivia":""}]`;
+      const list = await callGemini({ prompt, useGoogleSearch: false });
+      const row = list[0]; if (!row) throw new Error('辞書データが返されませんでした');
+      if (isJp && hasJapanese(row.word) && row.correctedWord && !hasJapanese(row.correctedWord)) row.word = row.correctedWord;
+      if (!isJp) {
+        const candW = cleanStr(row.correctedWord) || cleanStr(row.word);
+        if (candW && !hasJapanese(candW) && normKey(candW) !== normKey(queryText) && candW.split(/\s+/).length >= queryText.split(/\s+/).length && candW.length >= queryText.length * 0.72) {
+          row.word = candW; row.trivia = `${row.trivia || ''}（※「${queryText}」からスペル補正）`.trim();
+        } else row.word = queryText;
+      }
+      if (!validateAiRow(row)) throw new Error('有効な英語見出しまたは英語例文を生成できませんでした');
+      state.netDictItem = makeItem(row, true);
+    } catch (e) { state.netDictError = e.message; }
+    finally { state.netDictLoading = false; renderNetDictResult(); }
+  }
+
+  function renderNetDictResult() {
+    const box = $('netDictContainer'); if (!box) return;
+    if (state.netDictLoading) { box.innerHTML = `<div class="net-dict-box" style="color:var(--text-2); font-size:0.86rem;">ネット辞書 ＋ AI で検索中...</div>`; return; }
+    if (state.netDictError) { box.innerHTML = `<div class="net-dict-box" style="border-color:rgba(248,113,113,0.45); color:#fecaca; font-size:0.84rem;">${esc(state.netDictError)}</div>`; return; }
+    const it = state.netDictItem; if (!it) { box.innerHTML = ''; return; }
+    const exists = buildFastExistingSet().has(normKey(it.word));
+    box.innerHTML = `
+      <div class="net-dict-box">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <div>
+            <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span> ${renderRegionBadge(it)} ${renderTopicBadges(it)}</div>
+            <strong style="font-size:1.25rem; color:#fff;">${esc(getActiveWordForAccent(it))}</strong>
+            ${getActiveIpa(it) ? `<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>` : ''}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" id="btnNetDictSpeak">${ICO.vol}</button>
+            <button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists ? 'disabled' : ''}>${exists ? '登録済み' : '＋ 追加'}</button>
+          </div>
+        </div>
+        ${it.ukUsDiff ? `<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>` : ''}
+        <div style="color:var(--green); font-weight:700; font-size:1.02rem; margin-bottom:6px;">${esc(it.meaning)}</div>
+        <div style="font-size:0.9rem; color:#f4f4f5;">${esc(it.example)}</div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">${esc(it.exampleJa)}</div>
+        ${it.exampleIdioms ? `<div style="font-size:0.78rem; color:var(--amber); margin-top:6px;">重要表現: ${esc(it.exampleIdioms)}</div>` : ''}
+        ${it.related ? `<div style="font-size:0.78rem; color:var(--text-2); margin-top:3px;">言い換え: ${esc(it.related)}</div>` : ''}
+        ${it.trivia ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">${esc(it.trivia)}</div>` : ''}
+      </div>`;
+    $('btnNetDictSpeak').onclick = () => speak(getActiveWordForAccent(it));
+    if (!exists) $('btnAddNetDict').onclick = () => {
+      it.updatedAt = Date.now(); deck.unshift(it); saveAll(); buildQueue(it.id);
+      $('btnAddNetDict').textContent = '追加しました'; $('btnAddNetDict').disabled = true;
+      updateSearchResultsOnly(); showToast(`「${it.word}」を追加しました`);
+    };
+  }
+
+  // ===================== AI READER =====================
+  function highlightWordsSafe(text, targetItems) {
+    const pairs = targetItems.map(it => ({ it, w: getActiveWordForAccent(it).trim() })).filter(p => p.w.length >= 2).sort((a, b) => b.w.length - a.w.length);
+    if (!pairs.length) return esc(text);
+    const re = new RegExp(`(${pairs.map(p => p.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+    return String(text || '').split(re).map((part, idx) => {
+      if (idx % 2 === 1) {
+        const found = pairs.find(p => p.w.toLowerCase() === part.toLowerCase());
+        return `<mark class="hl-word" data-hl-id="${found ? esc(found.it.id) : ''}">${esc(part)}</mark>`;
+      }
+      return esc(part);
+    }).join('');
+  }
+
+  async function generateAiArticle(src, style) {
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    state.readerLoading = true; state.readerError = ''; state.readerShowJa = false; state.readerHighlightInfo = null; state.readerGraded = false; render();
+    try {
+      const now = Date.now();
+      let pool = deck.filter(i => i._enriched && i.category !== 'Passage' && i.word.split(/\s+/).length <= 5 && matchCat(i, state.catFilter) && matchTopic(i, state.topicFilter));
+      if (src === 'due') pool = pool.filter(i => i.nextReview <= now);
+      else if (src === 'learning') pool = pool.filter(i => i.level >= 1 && i.level <= 4);
+      if (pool.length < 3) pool = deck.filter(i => i._enriched && i.category !== 'Passage' && i.word.split(/\s+/).length <= 6);
+      if (!pool.length) throw new Error('読解に使える補完済み単語がまだありません');
+      const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
+      const listStr = picked.map(p => `"${getActiveWordForAccent(p)}" (${p.meaning})`).join(', ');
+      const styleDesc = style === 'sns' ? 'ネイティブ友人同士のSNS会話スレッド' : style === 'essay' ? '心理・社会・文化をテーマにした短編エッセイ' : '知的で読み応えのある海外ニュース記事（2〜3段落）';
+      const prompt = `次の表現をすべて自然に織り込んだ${styleDesc}を作成し、純粋なJSONのみ出力してください。\n使用必須: ${listStr}\nアクセント: ${settings.accent === 'en-GB' ? 'UK英語' : 'US英語'}\n{"title":"英語タイトル","article":"本文(160-240語)","articleJa":"全文和訳","notes":"表現ポイント解説"}`;
+      const res = await callGemini({ prompt, useGoogleSearch: false });
+      const data = Array.isArray(res) ? res[0] : res;
+      if (!data?.article) throw new Error('記事データを生成できませんでした');
+      state.readerData = { ...data, targetIds: picked.map(p => p.id) };
+    } catch (e) { state.readerError = e.message; }
+    finally { state.readerLoading = false; render(); }
+  }
+
+  function renderReaderView(root) {
+    const rd = state.readerData;
+    const targets = rd ? rd.targetIds.map(id => deck.find(x => x.id === id)).filter(Boolean) : [];
+    root.innerHTML = `
+      <div class="study-card">
+        <div class="card-top" style="margin-bottom:12px;">
+          <h3 style="font-size:1rem; font-weight:700;">AI ニュース・長文読解</h3>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:12px;">
+          <div class="field" style="margin:0;"><label>出題グループ</label>
+            <select class="select" id="readerSourceSel"><option value="due">今日の復習単語</option><option value="learning">学習中 (Lv1-4)</option><option value="all">フィルター条件からランダム</option></select>
+          </div>
+          <div class="field" style="margin:0;"><label>記事スタイル</label>
+            <select class="select" id="readerStyleSel"><option value="news">海外ニュース</option><option value="sns">SNS・雑談チャット</option><option value="essay">エッセイ・物語</option></select>
+          </div>
+        </div>
+        <button class="btn btn-accent" style="width:100%; padding:11px;" id="btnGenReader" ${state.readerLoading ? 'disabled' : ''}>${state.readerLoading ? '記事を執筆中…' : '自分の単語からオリジナル長文を作成'}</button>
+        ${state.readerError ? `<div style="color:var(--red); font-size:0.84rem; margin-top:10px;">${esc(state.readerError)}</div>` : ''}
+        ${rd ? `
+          <div style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+              <h2 style="font-size:1.22rem; font-weight:700; color:#fff; flex:1;">${esc(rd.title)}</h2>
+              <div style="display:flex; gap:6px;"><button class="btn btn-xs btn-primary" id="btnReaderSpeak">${ICO.vol} 再生</button><button class="btn btn-xs" id="btnReaderStopSpeak">停止</button></div>
+            </div>
+            <div class="reader-body" id="readerBodyBox">${highlightWordsSafe(rd.article, targets)}</div>
+            ${state.readerHighlightInfo ? `
+              <div class="reader-popup">
+                <div style="display:flex; justify-content:space-between; align-items:center;"><strong>${esc(getActiveWordForAccent(state.readerHighlightInfo))}</strong><button class="btn btn-xs btn-ghost" id="btnPopSpeak">${ICO.vol}</button></div>
+                <div style="color:var(--green); font-weight:600; margin-top:2px;">${esc(state.readerHighlightInfo.meaning)}</div>
+              </div>` : ''}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn btn-sm" style="flex:1;" id="btnToggleReaderJa">${state.readerShowJa ? '和訳を隠す' : '和訳・解説を見る'}</button>
+              <button class="btn btn-sm btn-green" style="flex:1;" id="btnReaderMarkGood" ${state.readerGraded ? 'disabled' : ''}>${state.readerGraded ? '記録済み' : `使用単語(${targets.length})をGood評価`}</button>
+            </div>
+            ${state.readerShowJa ? `
+              <div class="sub-grid" style="margin-top:12px;">
+                <div class="sub-block"><div class="sub-title">全文和訳</div><div style="white-space:pre-line;">${esc(rd.articleJa)}</div></div>
+                ${rd.notes ? `<div class="sub-block"><div class="sub-title">表現解説</div>${esc(rd.notes)}</div>` : ''}
+              </div>` : ''}
+          </div>` : ''}
+      </div>`;
+    $('btnGenReader').onclick = () => generateAiArticle($('readerSourceSel').value, $('readerStyleSel').value);
+    if (rd) {
+      $('btnReaderSpeak').onclick = () => speak(rd.article);
+      $('btnReaderStopSpeak').onclick = () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); };
+      $('btnToggleReaderJa').onclick = () => { state.readerShowJa = !state.readerShowJa; render(); };
+      if ($('btnPopSpeak')) $('btnPopSpeak').onclick = () => speak(getActiveWordForAccent(state.readerHighlightInfo));
+      $('readerBodyBox').querySelectorAll('.hl-word').forEach(el => el.onclick = () => {
+        const found = deck.find(x => x.id === el.dataset.hlId);
+        if (found) { state.readerHighlightInfo = found; speak(getActiveWordForAccent(found)); render(); }
+      });
+      $('btnReaderMarkGood').onclick = () => {
+        const now = Date.now(), day = 86400000;
+        targets.forEach(it => {
+          it.level = Math.min(5, it.level + 1); it.intervalDays = INTERVALS[it.level];
+          it.nextReview = now + it.intervalDays * day; it.reps += 1; it.updatedAt = now;
+          it.history.push({ time: now, rating: 'good', level: it.level });
+        });
+        state.readerGraded = true; saveAll(); buildQueue(); render(); showToast(`${targets.length}語をGood評価しました`);
+      };
+    }
+  }
+
+  // ===================== QUIZ & TYPING =====================
+  function renderQuiz(root, item) {
+    const pool = deck.filter(x => x._enriched && x.id !== item.id && x.meaning);
+    if (!item._enriched || pool.length < 3) {
+      root.innerHTML = `<div class="study-card empty-state"><p style="margin-bottom:14px;">4択クイズには補完済みカードが4件以上必要です。</p><button class="btn" id="btnQuizSkip">次のカードへ →</button></div>`;
+      if ($('btnQuizSkip')) $('btnQuizSkip').onclick = () => moveCard(1); return;
+    }
+    if (!state.quizOptsMap[item.id]) {
+      const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+      state.quizOptsMap[item.id] = [item, ...distractors].sort(() => Math.random() - 0.5).map(x => ({ id: x.id, meaning: x.meaning }));
+    }
+    const opts = state.quizOptsMap[item.id], activeWord = getActiveWordForAccent(item);
+    root.innerHTML = `
+      <div class="study-card">
+        <div class="card-top">
+          <div class="card-badges"><span class="badge ${catClass(item.category)}">${esc(item.category)}</span>${renderRegionBadge(item)}<span class="card-idx">${state.currentIndex + 1} / ${state.queue.length}</span></div>
+          <div class="card-head-actions"><button class="btn btn-xs btn-ghost" id="btnQuizSpeak">${ICO.vol}</button><button class="btn btn-xs btn-ghost" id="btnQuizSkipTop">スキップ →</button></div>
+        </div>
+        <div class="headword ${activeWord.length > 55 ? 'long-text' : ''}">${esc(activeWord)}</div>
+        ${item.example ? `<div class="example-box"><div class="example-en">${esc(item.example)}</div></div>` : ''}
+        <div class="quiz-options">${opts.map((o, i) => `<button class="quiz-opt" data-opt-id="${esc(o.id)}">${i + 1}. ${esc(o.meaning)}</button>`).join('')}</div>
+        <div id="quizFeedback" style="margin-top:14px;"></div>
+      </div>`;
+    $('btnQuizSpeak').onclick = () => speak(activeWord); $('btnQuizSkipTop').onclick = () => moveCard(1);
+    root.querySelectorAll('.quiz-opt').forEach(btn => btn.onclick = () => {
+      if (state.quizAnswered) return; state.quizAnswered = true;
+      const ok = btn.dataset.optId === item.id;
+      root.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = true; if (b.dataset.optId === item.id) b.classList.add('correct'); else if (b === btn && !ok) b.classList.add('wrong'); });
+      $('quizFeedback').innerHTML = `<div style="margin-bottom:10px; font-weight:600; color:${ok ? 'var(--green)' : 'var(--red)'};">${ok ? '正解' : '不正解'}${item.exampleJa ? `<div style="font-weight:400; color:var(--muted); font-size:0.83rem; margin-top:4px;">${esc(item.exampleJa)}</div>` : ''}</div><div style="display:flex; gap:8px;"><button class="btn btn-primary" style="flex:1;" id="btnQuizNext">${ok ? 'Goodで次へ →' : 'Againで次へ →'}</button><button class="btn" id="btnQuizSkipOnly">スキップ</button></div>`;
+      $('btnQuizNext').onclick = () => gradeCard(item, ok ? 'good' : 'again'); $('btnQuizSkipOnly').onclick = () => moveCard(1);
+    });
+  }
+
+  function renderTyping(root, item) {
+    const activeWord = getActiveWordForAccent(item);
+    if (item.category === 'Passage' || activeWord.split(/\s+/).length > 7 || !item._enriched) {
+      root.innerHTML = `<div class="study-card empty-state"><p style="margin-bottom:12px;">長文または未補完のため穴埋め対象外です。</p><button class="btn btn-primary" id="btnSkipTyping">次の問題へ →</button></div>`;
+      $('btnSkipTyping').onclick = () => state.queue.length <= 1 ? switchMode('flashcard') : moveCard(1); return;
+    }
+    const re = new RegExp(activeWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    const masked = (item.example && re.test(item.example)) ? item.example.replace(re, '______') : (item.example || '意味から英語表現を入力');
+    const hint = () => activeWord.split(' ').map(p => p.length <= 2 ? p : p[0] + '_'.repeat(p.length - 2) + p[p.length - 1]).join(' ');
+    root.innerHTML = `
+      <div class="study-card">
+        <div class="card-top">
+          <div class="card-badges"><span class="badge ${catClass(item.category)}">${esc(item.category)}</span>${renderRegionBadge(item)}<span class="card-idx">${state.currentIndex + 1} / ${state.queue.length}</span></div>
+          <div class="card-head-actions"><button class="btn btn-xs btn-ghost" id="btnTypingHint">ヒント</button><button class="btn btn-xs btn-ghost" id="btnTypingSkipTop">スキップ →</button></div>
+        </div>
+        <div class="meaning-main">${esc(item.meaning)}</div>
+        <div class="example-box"><div class="example-en">${esc(masked)}${item.exampleJa ? `<div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">${esc(item.exampleJa)}</div>` : ''}</div></div>
+        <div id="hintDisplay" style="font-family:ui-monospace,monospace; color:var(--amber); font-size:0.88rem; min-height:20px;">${state.hintLevel > 0 ? esc(hint()) : ''}</div>
+        <input class="typing-input" id="typingBox" placeholder="${settings.accent === 'en-GB' ? 'UK表現' : 'US表現'}を入力..." autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div style="display:flex; gap:8px; margin-top:12px;"><button class="btn btn-primary" style="flex:1;" id="btnCheckTyping">回答チェック</button><button class="btn" id="btnGiveUpTyping">答えを見る</button></div>
+        <div id="typingFeedback" style="margin-top:12px;"></div>
+      </div>`;
+    const box = $('typingBox'); box.focus();
+    const check = (giveUp = false) => {
+      const uv = normKey(box.value).replace(/[.,!?'"()]/g, '');
+      const targets = [activeWord, item.word, item.usWord, item.ukWord].filter(Boolean).map(w => normKey(w).replace(/[.,!?'"()]/g, ''));
+      const ok = !giveUp && targets.includes(uv);
+      box.disabled = true; speak(activeWord);
+      $('typingFeedback').innerHTML = `<div style="font-weight:600; color:${ok ? 'var(--green)' : 'var(--red)'}; margin-bottom:8px;">${ok ? 'Perfect' : `正解: <span style="color:#fff;">${esc(activeWord)}</span>`}</div><div style="display:flex; gap:8px;"><button class="btn btn-primary" style="flex:1;" id="btnTypingNext">${ok ? 'Goodで次へ →' : 'Againで次へ →'}</button><button class="btn" id="btnTypingSkipOnly">スキップ</button></div>`;
+      $('btnTypingNext').onclick = () => gradeCard(item, ok ? 'good' : 'again'); $('btnTypingSkipOnly').onclick = () => moveCard(1);
+    };
+    $('btnTypingHint').onclick = () => { state.hintLevel = 1; $('hintDisplay').textContent = hint(); box.focus(); };
+    $('btnTypingSkipTop').onclick = () => moveCard(1); $('btnCheckTyping').onclick = () => check(false); $('btnGiveUpTyping').onclick = () => check(true);
+    box.onkeydown = e => { if (e.key === 'Enter') check(false); };
+  }
+
+  // ===================== GEMINI API CLIENT =====================
+  function logApi(msg) { const box = $('apiLogBox'); if (box) box.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + box.textContent.slice(0, 3500); }
+  function getApiKeys() { return String(settings.apiKey || '').split(/[\n,]+/).map(k => k.trim()).filter(Boolean); }
+
+  function extractJsonArrayResilient(text) {
+    const clean = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+    try { const p = JSON.parse(clean); return Array.isArray(p) ? p : (p.items || [p]); } catch {}
+    const s = clean.indexOf('['), e = clean.lastIndexOf(']');
+    if (s !== -1 && e > s) {
+      try { const p = JSON.parse(clean.slice(s, e + 1).replace(/,\s*([\]}])/g, '$1')); if (Array.isArray(p)) return p; } catch {}
+    }
+    const salvaged = []; let depth = 0, start = -1, inStr = false, escN = false;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (escN) { escN = false; continue; }
+      if (ch === '\\') { escN = true; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '{') { if (depth === 0) start = i; depth++; }
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0 && start !== -1) {
+          try { const o = JSON.parse(clean.slice(start, i + 1).replace(/,\s*}/g, '}')); if (o && (o.idx !== undefined || o.word || o.formal || o.article || o.parts)) salvaged.push(o); } catch {}
+          start = -1;
+        }
+      }
+    }
+    if (salvaged.length) return salvaged;
+    throw new Error('有効なJSONを抽出できませんでした');
+  }
+
+  async function callSingleEndpoint({ key, model, prompt, useGoogleSearch, relaxSafety }) {
+    const isGemma = /^gemma/i.test(model);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const body = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.65, maxOutputTokens: 8192 } };
+    if (useGoogleSearch && !isGemma) body.tools = [{ google_search: {} }];
+    if (relaxSafety && !isGemma) body.safetySettings = ['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' }));
+    logApi(`POST ${model} (...${key.slice(-4)})`);
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || `HTTP ${res.status}`;
+      logApi(`ERR ${res.status}: ${msg.slice(0, 100)}`);
+      if (res.status === 400 && relaxSafety && !isGemma && /safety|threshold|BLOCK_NONE|maxOutputTokens/i.test(msg)) {
+        return callSingleEndpoint({ key, model, prompt, useGoogleSearch, relaxSafety: false });
+      }
+      const err = new Error(msg); err.status = (res.status === 429 || /quota|rate limit|resource_exhausted/i.test(msg)) ? 429 : res.status; throw err;
+    }
+    const cand = data?.candidates?.[0];
+    if (!cand?.content?.parts) {
+      const reason = cand?.finishReason || data?.promptFeedback?.blockReason || 'NO_CONTENT';
+      const err = new Error(`応答空/ブロック (${reason})`); err.isSafety = /SAFETY|PROHIBITED|BLOCK/i.test(reason); throw err;
+    }
+    return extractJsonArrayResilient(cand.content.parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n'));
+  }
+
+  async function callGemini({ prompt, useGoogleSearch = false, highQuotaOnly = false, preferOpenModel = false }) {
+    const keys = getApiKeys(); if (!keys.length) throw new Error('APIキー未設定');
+    const primary = preferOpenModel ? 'gemma-4-31b-it' : highQuotaOnly ? (HIGH_QUOTA_MODELS.includes(settings.model) ? settings.model : HIGH_QUOTA_MODELS[0]) : (settings.model || 'gemini-3.5-flash-lite');
+    const pool = highQuotaOnly ? HIGH_QUOTA_MODELS : RELAY_MODELS;
+    const queue = settings.autoRelay ? [primary, ...pool.filter(m => m !== primary)] : [primary];
+    let lastErr = null;
+    for (const key of keys) for (const model of queue) {
+      try {
+        const result = await callSingleEndpoint({ key, model, prompt, useGoogleSearch, relaxSafety: true });
+        if (model !== primary && settings.autoRelay && !highQuotaOnly && !preferOpenModel) {
+          settings.model = model; applySettingsToInputs(); saveAll({ settingsChanged: true }); logApi(`自動切替 → ${model}`);
+        }
+        return result;
+      } catch (e) {
+        lastErr = e;
+        if ((e.status === 429 || e.status === 404 || e.status === 503 || e.isSafety) && settings.autoRelay) continue;
+        if (useGoogleSearch && e.status === 400) throw e;
+        if (!settings.autoRelay) throw e;
+      }
+    }
+    throw lastErr || new Error('利用可能なモデル上限に達しました');
+  }
+
+  async function testAndDiscoverModels() {
+    const keys = $('apiKeyInput').value.trim().split(/[\n,]+/).map(k => k.trim()).filter(Boolean);
+    if (!keys.length) { showToast('APIキーを入力してください'); return; }
+    settings.apiKey = $('apiKeyInput').value.trim();
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': keys[0] } });
+      const data = await res.json(); if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      const models = (data.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', '')).filter(n => /gemini|gemma/i.test(n));
+      models.sort((a, b) => {
+        const r = n => n.includes('3.5-flash-lite') ? 0 : n.includes('3.1-flash-lite') ? 1 : n.includes('gemma-4') ? 2 : n.includes('3.8-flash') ? 3 : 5;
+        return r(a) - r(b);
+      });
+      const sel = $('modelSelect'), prev = sel.value; sel.innerHTML = '';
+      models.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+      sel.value = models.includes('gemini-3.5-flash-lite') ? 'gemini-3.5-flash-lite' : models.includes(prev) ? prev : (models[0] || prev);
+      settings.model = sel.value; saveAll({ settingsChanged: true });
+      logApi(`接続成功: ${models.length}モデル検出`); showToast(`接続成功 (${sel.value})`);
+    } catch (e) { logApi(`失敗: ${e.message}`); showToast('接続エラー: ' + e.message); }
+  }
+
+  // ===================== AI ENRICH / PATROL / EXTRACT =====================
+  const SCHEMA_RULES = `
+【厳守ルール】
+1. "word": 入力が日本語の時だけ英訳。元の英語フレーズは短縮せず維持。
+2. "correctedWord": 日本語英訳時、または明確なスペルミス時のみ記入。通常は ""。
+3. "category": C2, C1, B2, B1, Idiom, Slang, Game/Lore, Passage のいずれか。
+4. "region": UK英語/スラングは "UK"、一般的US・標準英語は "NONE"、極めてローカルなUSスラングのみ "US_MANIAC"。
+5. "topics": 次から1〜3個: ${JSON.stringify(TOPICS_LIST)}
+6. 米英単語違いがあれば usWord, ukWord, ukUsDiff ("🇺🇸 ○○ ⇔ 🇬🇧 ○○")。
+7. ipaUS, ipaUK, pronunciationTip を記入。長文なら pronTargets に重要語2〜4個。
+8. example は100%英語のみ（拒否せず品位あるメタ/映画/学術文脈で作成）。exampleJa は和訳、exampleIdioms はイディオム解説。`;
+
+  function validateAiRow(row) {
+    if (!row || typeof row !== 'object') return false;
+    const w = cleanStr(row.word), m = cleanStr(row.meaning), ex = cleanStr(row.example), exJa = cleanStr(row.exampleJa);
+    if (!w || hasJapanese(w) || !m || !hasJapanese(m) || /自動生成スキップ|error/i.test(m) || !isValidEnglishExample(ex)) return false;
+    if (exJa && !hasJapanese(exJa)) return false;
+    if (!VALID_CATS.has(row.category)) row.category = 'B2';
+    return true;
+  }
+
+  function applyRowToItem(target, row, logDiff = false) {
+    const ch = [], orig = target.word, origJp = hasJapanese(orig);
+    let trivia = cleanStr(row.trivia);
+    const cand = (!hasJapanese(row.correctedWord) && cleanStr(row.correctedWord)) || (!hasJapanese(row.word) && cleanStr(row.word)) || '';
+    if (cand && normKey(cand) !== normKey(orig)) {
+      if (origJp || (cand.split(/\s+/).length >= orig.split(/\s+/).length && cand.length >= orig.length * 0.72)) {
+        target.word = cand; trivia = `${trivia}（※「${orig}」から補正）`.trim(); ch.push(`補正→${cand}`);
+      }
+    }
+    if (target.category !== row.category) { ch.push(`${target.category}→${row.category}`); target.category = row.category; }
+    target.region = row.region || 'NONE';
+    const ct = sanitizeTopics(row.topics); target.topics = ct.length ? ct : ['日常・会話'];
+    target.usWord = cleanStr(row.usWord); target.ukWord = cleanStr(row.ukWord); target.ukUsDiff = cleanStr(row.ukUsDiff);
+    target.ipaUS = cleanStr(row.ipaUS || row.ipa); target.ipaUK = cleanStr(row.ipaUK || row.ipa); target.ipa = target.ipaUS;
+    target.pronunciationTip = cleanStr(row.pronunciationTip);
+    target.pronTargets = Array.isArray(row.pronTargets) ? row.pronTargets : [];
+    target.meaning = cleanStr(row.meaning); target.example = cleanStr(row.example);
+    target.exampleJa = cleanStr(row.exampleJa); target.exampleIdioms = cleanStr(row.exampleIdioms);
+    target.related = cleanStr(row.related); target.trivia = trivia;
+    target._enriched = true; target._aiError = ''; target.updatedAt = Date.now();
+    if (logDiff) logPatrol(`[${target.word.slice(0,22)}] ${ch.length ? ch.join(', ') : '補完・更新完了'}`);
+  }
+
+  async function salvageSensitiveViaWiktionary(item) {
+    try {
+      const cw = item.word.trim().toLowerCase().replace(/[^a-z\s'-]/g, '');
+      const res = await fetch(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(cw)}`);
+      if (res.ok) {
+        const d = await res.json(), obj = (d?.en || [])[0]?.definitions?.[0];
+        const rawEx = obj?.examples?.[0]?.replace(/<[^>]+>/g, '') || '', rawDef = obj?.definition?.replace(/<[^>]+>/g, '') || '';
+        if (isValidEnglishExample(rawEx)) return { ex: rawEx };
+        if (rawDef && !hasJapanese(rawDef)) return { ex: `In casual speech, the term "${item.word}" refers to ${rawDef.replace(/\.$/, '')}.` };
+      }
+    } catch {}
+    return { ex: `Speakers often avoid saying "${item.word}" in formal settings because it sounds too blunt.` };
+  }
+
+  async function enrichBatchWithAutoRetry(targetItems, highQuotaOnly = false, logDiff = false) {
+    const runPass = async (items, useOpen = false) => {
+      const prompt = `あなたは中立的な英語辞書編纂者です。以下のリストを純粋なJSON配列のみに変換してください。\n${SCHEMA_RULES}\n入力: ${JSON.stringify(items.map((it, idx) => ({ idx, word: it.word, hintMeaning: it.meaning || '' })))}\n出力: [{"idx":0,"correctedWord":"","word":"...","category":"B2","region":"NONE","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/.../","ipaUK":"/.../","pronunciationTip":"...","pronTargets":[],"meaning":"日本語訳","example":"英語例文","exampleJa":"和訳","exampleIdioms":"","related":"","trivia":""}]`;
+      const list = await callGemini({ prompt, highQuotaOnly, preferOpenModel: useOpen });
+      const failed = [], seen = new Set(); let ok = 0;
+      for (const row of list) {
+        const t = items[row.idx]; if (!t) continue; seen.add(row.idx);
+        if ((!row.word || hasJapanese(row.word)) && row.correctedWord && !hasJapanese(row.correctedWord)) row.word = row.correctedWord;
+        if (!validateAiRow(row)) { failed.push(t); continue; }
+        applyRowToItem(t, row, logDiff); ok++;
+      }
+      items.forEach((it, idx) => { if (!seen.has(idx)) failed.push(it); });
+      return { ok, failed };
+    };
+    const first = await runPass(targetItems, false);
+    let total = first.ok;
+    if (first.failed.length && !state.stopRequested) {
+      logPatrol(`不合格 ${first.failed.length}件を別モデルで再試行...`);
+      await new Promise(r => setTimeout(r, 1500));
+      try {
+        const retry = await runPass(first.failed, true); total += retry.ok;
+        for (const rem of retry.failed) {
+          if (!hasJapanese(rem.word) && rem.meaning && hasJapanese(rem.meaning)) {
+            const s = await salvageSensitiveViaWiktionary(rem);
+            if (isValidEnglishExample(s.ex)) {
+              rem.example = s.ex; rem.exampleJa = `「${rem.word}」の英語用例（${rem.meaning}）`;
+              rem.category = rem.category === 'Unenriched' ? 'Slang' : rem.category;
+              rem.topics = rem.topics?.length ? rem.topics : ['ネット・SNS'];
+              rem._enriched = true; rem.updatedAt = Date.now(); total++;
+            }
+          }
+        }
+      } catch (e) { logPatrol(`再試行中断: ${e.message}`); }
+    }
+    saveAll(); render(); return total;
+  }
+
+  async function startPatrolJob(jobType, maxCount = 200) {
+    if (state.activeAiJob) { showToast(`「${state.jobProgress.label}」が実行中です`); return; }
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    state.activeAiJob = jobType; state.stopRequested = false;
+    let done = 0, errStreak = 0;
+    try {
+      if (jobType === 'topic_tag') {
+        const total = deck.filter(i => i._enriched && (!i.topics || !i.topics.length)).length;
+        if (!total) { showToast('すべてジャンル付与済みです'); return; }
+        state.jobProgress = { done: 0, total, label: '分野タグ付与' }; updateLiveMonitorUI();
+        while (!state.stopRequested) {
+          const pend = deck.filter(i => i._enriched && (!i.topics || !i.topics.length)).slice(0, 35);
+          if (!pend.length) break;
+          try {
+            const prompt = `各カードに該当ジャンル(topics)を1〜3個選んでJSON配列のみ出力: ${JSON.stringify(TOPICS_LIST)}\n入力: ${JSON.stringify(pend.map((it, idx) => ({ idx, w: it.word.slice(0,80), m: it.meaning.slice(0,60) })))}\n出力: [{"idx":0,"topics":["日常・会話"]}]`;
+            const list = await callGemini({ prompt });
+            let ok = 0;
+            for (const row of list) { const t = pend[row.idx]; if (!t) continue; const ct = sanitizeTopics(row.topics); t.topics = ct.length ? ct : ['日常・会話']; t.updatedAt = Date.now(); ok++; }
+            done += ok; errStreak = 0; state.jobProgress.done = done; saveAll(); logPatrol(`タグ付与 ${ok}件 (${done}/${total})`);
+          } catch (e) { errStreak++; logPatrol(`エラー: ${e.message}`); if (e.status === 429) { state.rateLimitCooldownUntil = Date.now() + 65000; break; } if (errStreak >= 3) break; }
+          if (!state.stopRequested) await new Promise(r => setTimeout(r, 3000));
+        }
+      } else if (jobType === 'audit') {
+        const susp = deck.filter(i => isCardBroken(i) || (i._enriched && (!i.ipaUS || !i.exampleJa || (!i.exampleIdioms && i.category !== 'Passage'))));
+        const targets = (susp.length ? susp : [...deck.filter(i => i._enriched)].sort(() => Math.random() - 0.5)).slice(0, 10);
+        if (!targets.length) return;
+        state.jobProgress = { done: 0, total: targets.length, label: 'AI品質監査' }; updateLiveMonitorUI();
+        done = await enrichBatchWithAutoRetry(targets, false, true); state.jobProgress.done = done;
+        showToast(`品質監査完了 (${done}件)`);
+      } else {
+        runLocalAutoHeal(true);
+        const total = Math.min(maxCount, deck.filter(i => !i._enriched).length);
+        if (!total) { state.activeAiJob = null; return startPatrolJob('audit'); }
+        state.jobProgress = { done: 0, total, label: 'AI巡回修復' }; updateLiveMonitorUI();
+        while (!state.stopRequested && done < maxCount) {
+          const chunk = Math.min(/^gemma/i.test(settings.model || '') ? 5 : 10, maxCount - done);
+          const pend = deck.filter(i => !i._enriched).slice(0, chunk);
+          if (!pend.length) break;
+          state.jobProgress.label = `修復中: ${pend[0].word.slice(0,16)}`; updateLiveMonitorUI();
+          try {
+            const cnt = await enrichBatchWithAutoRetry(pend, false, true);
+            done += cnt; state.jobProgress.done = done; errStreak = cnt > 0 ? 0 : errStreak + 1;
+          } catch (e) {
+            errStreak++; logPatrol(`停止: ${e.message}`);
+            if (e.status === 429) { state.rateLimitCooldownUntil = Date.now() + 65000; showToast(`制限到達 (${done}件完了)`); break; }
+            if (errStreak >= 3) break;
+          }
+          if (!state.stopRequested && done < maxCount) await new Promise(r => setTimeout(r, 3400));
+        }
+        if (done > 0) showToast(`補完完了 (${done}件)`);
+      }
+    } finally { state.activeAiJob = null; state.stopRequested = false; updateStats(); render(); }
+  }
+
+  async function runBackgroundWatchdogTick() {
+    if (!settings.autoWatchdog || state.activeAiJob || document.hidden) return;
+    if (Date.now() < state.rateLimitCooldownUntil) { updateLiveMonitorUI(); return; }
+    state.watchdogCountdown--; if (state.watchdogCountdown > 0) { updateLiveMonitorUI(); return; }
+    state.watchdogCountdown = 30;
+    if (runLocalAutoHeal(true) > 0) { updateStats(); render(); }
+    if (!getApiKeys().length) { updateLiveMonitorUI(); return; }
+    const unenriched = deck.filter(i => !i._enriched).slice(0, 5);
+    const untagged = !unenriched.length ? deck.filter(i => i._enriched && (!i.topics || !i.topics.length)).slice(0, 25) : [];
+    if (!unenriched.length && !untagged.length) { updateLiveMonitorUI(); return; }
+    state.activeAiJob = 'watchdog';
+    try {
+      if (unenriched.length) {
+        state.jobProgress = { done: 0, total: unenriched.length, label: '裏監視修復' }; updateLiveMonitorUI();
+        state.jobProgress.done = await enrichBatchWithAutoRetry(unenriched, true, true);
+      } else {
+        state.jobProgress = { done: 0, total: untagged.length, label: '裏監視タグ整理' }; updateLiveMonitorUI();
+        const prompt = `各カードにジャンル(topics)を1〜3個選んでJSON配列のみ出力: ${JSON.stringify(TOPICS_LIST)}\n入力: ${JSON.stringify(untagged.map((it, idx) => ({ idx, w: it.word.slice(0,80), m: it.meaning.slice(0,60) })))}\n出力: [{"idx":0,"topics":["日常・会話"]}]`;
+        const list = await callGemini({ prompt, highQuotaOnly: true });
+        for (const r of list) { const t = untagged[r.idx]; if (!t) continue; const ct = sanitizeTopics(r.topics); t.topics = ct.length ? ct : ['日常・会話']; t.updatedAt = Date.now(); }
+        saveAll();
+      }
+    } catch (e) { if (e.status === 429) state.rateLimitCooldownUntil = Date.now() + 90000; logPatrol(`裏監視待機: ${e.message.slice(0,70)}`); }
+    finally { state.activeAiJob = null; updateStats(); render(); }
+  }
+
+  async function fetchLiveWebSnippets() {
+    const out = [];
+    try {
+      const r = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
+      if (r.ok) {
+        const ids = (await r.json()).slice(0, 40).sort(() => Math.random() - 0.5).slice(0, 6);
+        (await Promise.allSettled(ids.map(id => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then(x => x.json())))).forEach(s => { if (s.status === 'fulfilled' && s.value?.title) out.push(`[HN] ${s.value.title}`); });
+      }
+    } catch {}
+    try {
+      (await Promise.allSettled([0,1,2].map(() => fetch('https://en.wikipedia.org/api/rest_v1/page/random/summary').then(x => x.json())))).forEach(w => { if (w.status === 'fulfilled' && w.value?.extract) out.push(`[Wiki: ${w.value.title}] ${w.value.extract.slice(0, 220)}`); });
+    } catch {}
+    try {
+      const wr = await fetch('https://en.wiktionary.org/w/api.php?action=query&list=random&rnnamespace=0&rnlimit=10&format=json&origin=*');
+      if (wr.ok) {
+        const words = ((await wr.json())?.query?.random || []).map(x => x.title).filter(t => /^[a-zA-Z\s'-]+$/.test(t));
+        if (words.length) out.push(`[Wiktionary] ${words.join(', ')}`);
+      }
+    } catch {}
+    return out.join('\n');
+  }
+
+  async function runAiExtract() {
+    if (!getApiKeys().length) { openModal('modalSettings'); return; }
+    if (state.activeAiJob) { showToast('別のAI処理が稼働中です'); return; }
+    const src = $('aiSourceMode').value, cat = $('aiTargetCat').value;
+    const want = parseInt($('aiBatchCount').value, 10) || 8, req = Math.min(18, want + 5);
+    const topic = $('aiTopic').value.trim(), st = $('aiExtractStatus'), resEl = $('aiExtractResults');
+    state.activeAiJob = 'extract'; state.jobProgress = { done: 0, total: want, label: '新語抽出' }; updateLiveMonitorUI();
+    $('btnRunAiExtract').disabled = true; $('btnAddAllExtracted').classList.add('hidden'); resEl.innerHTML = ''; state.extractedBuffer = [];
+    try {
+      let ctx = '';
+      if (src === 'live_web') { st.textContent = 'ネット上からテキストを取得中...'; ctx = await fetchLiveWebSnippets(); }
+      const existing = buildFastExistingSet();
+      const avoid = [...new Set([...deck.slice(0, 50), ...deck.slice(-50)].map(x => x.word))].slice(0, 90).join(', ');
+      let catGuide = cat === 'UK_MIX' ? 'イギリス英語・UKスラング中心（region:"UK"）' : cat === 'US_UK_DIFF' ? '米英単語違い必須' : cat;
+      const buildP = c => `${c ? `参考テキスト:\n---\n${c}\n---\n` : ''}学習価値の高い英語表現を${req}件抽出し純粋なJSON配列のみ出力:\n分類: ${catGuide} / テーマ: ${topic || '指定なし'} / 重複禁止: ${avoid}\n${SCHEMA_RULES}\n[{"word":"...","category":"Slang","region":"UK","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/.../","ipaUK":"/.../","pronunciationTip":"...","pronTargets":[],"meaning":"...","example":"...","exampleJa":"...","exampleIdioms":"","related":"","trivia":""}]`;
+      st.textContent = `AI (${settings.model}) で抽出中...`;
+      let rawList;
+      if (src === 'google_search') {
+        try { rawList = await callGemini({ prompt: buildP(''), useGoogleSearch: true }); }
+        catch { ctx = await fetchLiveWebSnippets(); rawList = await callGemini({ prompt: buildP(ctx) }); }
+      } else rawList = await callGemini({ prompt: buildP(ctx) });
+      const unique = []; let dupes = 0;
+      for (const row of rawList) {
+        if (!row?.word || !validateAiRow(row)) continue;
+        const it = makeItem(row, true);
+        const k1 = normKey(it.word), k2 = looseNormKey(it.word), ku = it.usWord ? looseNormKey(it.usWord) : '', kk = it.ukWord ? looseNormKey(it.ukWord) : '';
+        if (existing.has(k1) || existing.has(k2) || (ku && existing.has(ku)) || (kk && existing.has(kk))) { dupes++; continue; }
+        existing.add(k1); existing.add(k2); unique.push(it); if (unique.length >= want) break;
+      }
+      state.extractedBuffer = unique;
+      st.textContent = `新規 ${unique.length}件抽出（重複 ${dupes}件除外）`;
+      if (unique.length) $('btnAddAllExtracted').classList.remove('hidden');
+      resEl.innerHTML = unique.map((it, idx) => `
+        <div class="preview-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div><span class="badge ${catClass(it.category)}">${esc(it.category)}</span> ${renderRegionBadge(it)} <strong style="color:#fff; margin-left:4px;">${esc(getActiveWordForAccent(it))}</strong></div>
+            <button class="btn btn-xs btn-primary" data-add-idx="${idx}">＋ 追加</button>
+          </div>
+          ${it.ukUsDiff ? `<div style="font-size:0.76rem; color:var(--cyan); margin-top:4px;">${esc(it.ukUsDiff)}</div>` : ''}
+          <div style="color:var(--green); font-weight:600; font-size:0.88rem; margin:5px 0;">${esc(it.meaning)}</div>
+          <div style="font-size:0.82rem; color:var(--text-2);">${esc(it.example)}</div>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:2px;">${esc(it.exampleJa)}</div>
+        </div>`).join('');
+      resEl.querySelectorAll('[data-add-idx]').forEach(btn => btn.onclick = () => {
+        const it = state.extractedBuffer[Number(btn.dataset.addIdx)]; if (!it) return;
+        if (!buildFastExistingSet().has(normKey(it.word))) { it.updatedAt = Date.now(); deck.unshift(it); saveAll(); buildQueue(it.id); render(); }
+        btn.textContent = '追加済'; btn.disabled = true;
+      });
+    } catch (e) { st.innerHTML = `<span style="color:var(--red);">${esc(e.message)}</span>`; }
+    finally { state.activeAiJob = null; $('btnRunAiExtract').disabled = false; updateLiveMonitorUI(); }
+  }
+
+  // ===================== IMPORT / EXPORT / EDIT / MODALS =====================
+  function handleBulkImport() {
+    const raw = $('bulkInput').value; if (!raw.trim()) return;
+    const lines = raw.split(/\r?\n/).map(cleanStr).filter(Boolean);
+    const existing = buildFastExistingSet(); let added = 0, skipped = 0;
+    for (const line of lines) {
+      const p = line.split(/\s*\|\s*|\t/).map(cleanStr), w = p[0]; if (!w) continue;
+      if (existing.has(normKey(w))) { skipped++; continue; }
+      existing.add(normKey(w));
+      const m = p[1] || (hasJapanese(w) ? w : '');
+      const cat = p[2] || (w.length > 60 && !hasJapanese(w) ? 'Passage' : 'Unenriched');
+      deck.push(makeItem({ word: w, meaning: m, category: cat }, true)); added++;
+    }
+    saveAll(); buildQueue(); render();
+    $('importResultMsg').textContent = `${added}件追加（重複 ${skipped}件スキップ）`;
+    if (added) $('bulkInput').value = '';
+  }
+
+  function exportJson() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = `loresrs_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportCsv() {
+    const h = ['word','category','region','topics','usWord','ukWord','ukUsDiff','ipaUS','ipaUK','pronunciationTip','meaning','example','exampleJa','exampleIdioms','related','trivia','level'];
+    const c = v => '"' + String(Array.isArray(v) ? v.join(';') : (v ?? '')).replace(/"/g, '""') + '"';
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + [h.join(','), ...deck.map(d => h.map(k => c(d[k])).join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a'); a.href = url; a.download = `loresrs_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openEditModal(id) {
+    const it = deck.find(x => x.id === id); if (!it) return;
+    $('editId').value = it.id; $('editWord').value = it.word;
+    $('editCat').value = VALID_CATS.has(it.category) ? it.category : 'B2'; $('editRegion').value = it.region || 'NONE';
+    const set = new Set(it.topics || []);
+    $('editTopicChecks').innerHTML = TOPICS_LIST.map(t => `<label class="topic-chk-pill"><input type="checkbox" value="${esc(t)}" ${set.has(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('');
+    $('editUsWord').value = it.usWord || ''; $('editUkWord').value = it.ukWord || ''; $('editUkUsDiff').value = it.ukUsDiff || '';
+    $('editIpaUS').value = it.ipaUS || it.ipa || ''; $('editIpaUK').value = it.ipaUK || it.ipa || '';
+$('editPronTip').value = it.pronunciationTip || '';
+    $('editPronTargets').value = (it.pronTargets || []).join(', ');
+    $('editMeaning').value = it.meaning || '';
+    $('editExample').value = it.example || '';
+    $('editExampleJa').value = it.exampleJa || '';
+    $('editExampleIdioms').value = it.exampleIdioms || '';
+    $('editRelated').value = it.related || '';
+    $('editTrivia').value = it.trivia || '';
+    openModal('modalEdit');
+  }
+
+  window.openModal = id => $(id).classList.add('open');
+  window.closeModal = id => $(id).classList.remove('open');
+  document.querySelectorAll('.modal-backdrop').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+  });
+
+  // UTF-8 safe base64 helpers for one-line sync transfer code
+  const toB64 = s => {
+    const bytes = new TextEncoder().encode(s);
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  };
+  const fromB64 = s => {
+    const bin = atob(s);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  };
+
+  function readSyncInputs() {
+    syncCfg.ghToken = $('syncGhToken').value.trim();
+    syncCfg.ghGistId = $('syncGhGistId').value.trim();
+    syncCfg.fbUrl = $('syncFbUrl').value.trim();
+    syncCfg.fbAuth = $('syncFbAuth').value.trim();
+    syncCfg.autoSync = $('chkAutoSync').checked;
+    syncCfg.syncSettings = $('chkSyncSettings').checked;
+  }
+
+  // Navigation & Header
+  $('brandHome').onclick = () => switchMode('flashcard');
+  const handleTabClick = e => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    switchMode(btn.dataset.mode);
+  };
+  $('modeTabs').onclick = handleTabClick;
+  $('mobileTabs').onclick = handleTabClick;
+
+  // Filter dropdowns
+  ['Status', 'Cat', 'Topic'].forEach(k => {
+    $(`btn${k}Dropdown`).onclick = e => {
+      e.stopPropagation();
+      const open = $(`menu${k}Dropdown`).classList.contains('open');
+      closeAllDropdowns();
+      if (!open) { $(`btn${k}Dropdown`).classList.add('open'); $(`menu${k}Dropdown`).classList.add('open'); }
+    };
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.dropdown-wrap')) closeAllDropdowns(); });
+
+  // Quick toolbar
+  $('btnToggleAccent').onclick = () => {
+    stopPronTest();
+    settings.accent = settings.accent === 'en-US' ? 'en-GB' : 'en-US';
+    state.pronResultHtml = '';
+    updateVoiceButtons();
+    if ($('prefAccent')) $('prefAccent').value = settings.accent;
+    saveAll({ settingsChanged: true });
+    render();
+  };
+  $('btnToggleLayout').onclick = () => {
+    const order = ['auto', 'feed', 'single'];
+    settings.layoutMode = order[(order.indexOf(settings.layoutMode || 'auto') + 1) % order.length];
+    updateLayoutButton();
+    if ($('prefLayout')) $('prefLayout').value = settings.layoutMode;
+    saveAll({ settingsChanged: true });
+    render();
+  };
+  window.addEventListener('resize', () => {
+    if (settings.layoutMode === 'auto') {
+      updateLayoutButton();
+      if (state.mode === 'flashcard') render();
+    }
+  });
+  $('btnToggleSpeed').onclick = () => {
+    settings.rate = settings.rate === 1.0 ? 0.75 : 1.0;
+    updateVoiceButtons();
+    saveAll({ settingsChanged: true });
+  };
+  $('btnUndo').onclick = undoLast;
+
+  // Cloud Sync Modal Events
+  $('btnOpenSync').onclick = () => { populateSyncInputs(); openModal('modalSync'); };
+  $('syncProviderTabs').onclick = e => {
+    const btn = e.target.closest('[data-prov]');
+    if (!btn) return;
+    syncCfg.provider = btn.dataset.prov;
+    populateSyncInputs();
+  };
+  $('btnSaveAndSync').onclick = () => {
+    readSyncInputs();
+    saveSyncCfg();
+    runSync('merge', false);
+  };
+  $('btnSyncForcePush').onclick = () => {
+    readSyncInputs();
+    if (!isSyncConfigured()) { showToast('先にトークンまたはURLを入力してください'); return; }
+    if (!confirm(`ローカルの ${deck.length} 件でクラウドデータを完全に上書きしますか？`)) return;
+    saveSyncCfg();
+    runSync('push', false);
+  };
+  $('btnSyncForcePull').onclick = () => {
+    readSyncInputs();
+    if (!isSyncConfigured()) { showToast('先にトークンまたはURLを入力してください'); return; }
+    if (!confirm('クラウドデータでローカルの単語帳を完全に上書きしますか？')) return;
+    saveSyncCfg();
+    runSync('pull', false);
+  };
+  $('btnCopySyncCode').onclick = async () => {
+    readSyncInputs();
+    if (!isSyncConfigured()) { showToast('先にクラウド設定を入力してください'); return; }
+    const bundle = {
+      syncCfg: {
+        provider: syncCfg.provider, ghToken: syncCfg.ghToken, ghGistId: syncCfg.ghGistId,
+        fbUrl: syncCfg.fbUrl, fbAuth: syncCfg.fbAuth, autoSync: syncCfg.autoSync, syncSettings: syncCfg.syncSettings
+      },
+      apiKey: syncCfg.syncSettings ? settings.apiKey : '',
+      model: syncCfg.syncSettings ? settings.model : ''
+    };
+    const code = 'SRSSYNC:' + toB64(JSON.stringify(bundle));
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('引き継ぎコードをコピーしました');
+    } catch {
+      prompt('下のコードをコピーして別端末へ貼り付けてください:', code);
+    }
+  };
+  $('btnImportSyncCode').onclick = () => {
+    const raw = prompt('別端末でコピーした引き継ぎコード（SRSSYNC:...）を貼り付けてください:');
+    if (!raw) return;
+    try {
+      const txt = raw.trim();
+      if (!txt.startsWith('SRSSYNC:')) throw new Error('コードは SRSSYNC: で始まる必要があります');
+      const bundle = JSON.parse(fromB64(txt.slice('SRSSYNC:'.length)));
+      if (!bundle || !bundle.syncCfg) throw new Error('形式が正しくありません');
+      syncCfg = { ...syncCfg, ...bundle.syncCfg };
+      if (bundle.apiKey) settings.apiKey = bundle.apiKey;
+      if (bundle.model) settings.model = bundle.model;
+      applySettingsToInputs();
+      saveAll({ skipSync: true });
+      saveSyncCfg();
+      populateSyncInputs();
+      runSync('merge', false);
+    } catch (e) {
+      showToast('コード読込エラー: ' + e.message);
+    }
+  };
+  $('btnDisconnectSync').onclick = () => {
+    if (!confirm('この端末のクラウド同期設定を解除しますか？（ローカル・クラウドのデータ本体は消えません）')) return;
+    syncCfg = { provider: 'gist', ghToken: '', ghGistId: '', fbUrl: '', fbAuth: '', autoSync: true, syncSettings: true, lastSyncAt: 0 };
+    state.syncStatus = 'idle'; state.syncDirty = false; state.syncError = '';
+    saveSyncCfg();
+    populateSyncInputs();
+    showToast('同期設定を解除しました');
+  };
+
+  // Settings Modal Events
+  $('btnOpenSettings').onclick = () => { applySettingsToInputs(); openModal('modalSettings'); };
+  $('settingsTabs').onclick = e => {
+    const btn = e.target.closest('[data-stab]');
+    if (!btn) return;
+    const t = btn.dataset.stab;
+    document.querySelectorAll('#settingsTabs .seg-tab').forEach(b => b.classList.toggle('active', b === btn));
+    $('stabApi').classList.toggle('hidden', t !== 'api');
+    $('stabData').classList.toggle('hidden', t !== 'data');
+    $('stabPrefs').classList.toggle('hidden', t !== 'prefs');
+  };
+  $('btnTestApi').onclick = testAndDiscoverModels;
+  $('btnSaveSettings').onclick = () => {
+    settings.apiKey = $('apiKeyInput').value.trim();
+    settings.model = $('modelSelect').value;
+    settings.autoRelay = $('chkAutoRelay').checked;
+    saveAll({ settingsChanged: true });
+    closeModal('modalSettings');
+    showToast('API設定を保存しました');
+  };
+  $('btnSavePrefs').onclick = () => {
+    settings.autoWatchdog = $('chkAutoWatchdogPref').checked;
+    settings.accent = $('prefAccent').value;
+    settings.layoutMode = $('prefLayout').value;
+    updateVoiceButtons();
+    updateLayoutButton();
+    saveAll({ settingsChanged: true });
+    closeModal('modalSettings');
+    render();
+    showToast('表示・監視設定を適用しました');
+  };
+
+  // Data Import / Export / Reset
+  $('btnBulkImport').onclick = handleBulkImport;
+  $('btnExportJson').onclick = exportJson;
+  $('btnExportCsv').onclick = exportCsv;
+  $('fileRestore').onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const text = ev.target.result;
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const arr = JSON.parse(text);
+          if (Array.isArray(arr)) {
+            const now = Date.now();
+            deck = arr.map(x => { const it = makeItem(x, false); if (!it.updatedAt) it.updatedAt = now; return it; });
+            saveAll(); buildQueue(); render();
+            showToast(`${deck.length}件を復元しました`);
+            closeModal('modalSettings');
+          }
+        } else {
+          $('bulkInput').value = text.split(/\r?\n/).slice(1).map(l => l.replace(/^"|"$/g, '').split('","')[0]).filter(Boolean).join('\n');
+          showToast('CSVを欄にセットしました。「取り込み実行」を押してください');
+        }
+      } catch (err) { showToast('読み込みエラー: ' + err.message); }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+  $('btnResetAll').onclick = () => {
+    if (!confirm(`【確認 1/3】全 ${deck.length} 件を初期化しますか？（先にJSON保存または同期推奨）`)) return;
+    if (!confirm('【確認 2/3】補完データ・SRS履歴もすべて消去されます。本当によろしいですか？')) return;
+    if (prompt('【最終確認 3/3】本当に削除するには半角大文字で「DELETE」と入力：') !== 'DELETE') {
+      showToast('キャンセルしました'); return;
+    }
+    const now = Date.now();
+    deck.forEach(it => { deletedIds[it.id] = now; });
+    deck = SEED_DATA.map(x => makeItem(x, true));
+    saveAll(); buildQueue(); render(); closeModal('modalSettings');
+    showToast('全データを初期化しました');
+  };
+
+  // Patrol & Watchdog
+  const toggleWatchdog = () => {
+    settings.autoWatchdog = !settings.autoWatchdog;
+    state.watchdogCountdown = 5;
+    if ($('chkAutoWatchdogPref')) $('chkAutoWatchdogPref').checked = settings.autoWatchdog;
+    saveAll({ settingsChanged: true });
+    logPatrol(settings.autoWatchdog ? '自動監視をONにしました' : '自動監視をOFFにしました');
+  };
+  $('btnOpenPatrol').onclick = () => { renderPatrolReport(); updateLiveMonitorUI(); openModal('modalPatrol'); };
+  $('btnBannerOpenPatrol').onclick = () => { renderPatrolReport(); updateLiveMonitorUI(); openModal('modalPatrol'); };
+  $('btnModalToggleWatchdog').onclick = toggleWatchdog;
+  $('btnPatrolStopAll').onclick = () => { state.stopRequested = true; logPatrol('停止リクエストを受信しました...'); };
+  $('btnBannerStop').onclick = () => { state.stopRequested = true; };
+  $('btnBannerEnrich10').onclick = () => startPatrolJob('manual', 10);
+  $('btnBannerEnrichAll').onclick = () => startPatrolJob('manual', 200);
+  $('btnForceLocalHeal').onclick = () => runLocalAutoHeal(false);
+  $('btnAutoTagTopics').onclick = () => startPatrolJob('topic_tag');
+  $('btnAiQualityAudit').onclick = () => startPatrolJob('audit');
+  $('btnPatrolAiFix').onclick = () => startPatrolJob('patrol', 200);
+
+  // AI Extractor
+  $('btnOpenAiExtractor').onclick = () => openModal('modalAiExtractor');
+  $('btnRunAiExtract').onclick = runAiExtract;
+  $('btnAddAllExtracted').onclick = () => {
+    let added = 0; const existing = buildFastExistingSet();
+    [...state.extractedBuffer].reverse().forEach(it => {
+      if (!existing.has(normKey(it.word))) { existing.add(normKey(it.word)); it.updatedAt = Date.now(); deck.unshift(it); added++; }
+    });
+    saveAll(); buildQueue(); render();
+    $('aiExtractResults').querySelectorAll('[data-add-idx]').forEach(b => { b.textContent = '追加済'; b.disabled = true; });
+    showToast(`${added}件を先頭に追加しました`);
+  };
+
+  // Edit Card Modal
+  $('btnSaveEdit').onclick = () => {
+    const it = deck.find(x => x.id === $('editId').value); if (!it) return;
+    it.word = cleanStr($('editWord').value);
+    it.category = $('editCat').value;
+    it.region = $('editRegion').value;
+    it.topics = Array.from($('editTopicChecks').querySelectorAll('input:checked')).map(c => c.value);
+    it.usWord = cleanStr($('editUsWord').value);
+    it.ukWord = cleanStr($('editUkWord').value);
+    it.ukUsDiff = cleanStr($('editUkUsDiff').value);
+    it.ipaUS = cleanStr($('editIpaUS').value);
+    it.ipaUK = cleanStr($('editIpaUK').value);
+    it.ipa = it.ipaUS;
+    it.pronunciationTip = cleanStr($('editPronTip').value);
+    it.pronTargets = $('editPronTargets').value.split(',').map(s => s.trim()).filter(Boolean);
+    it.meaning = cleanStr($('editMeaning').value);
+    it.example = cleanStr($('editExample').value);
+    it.exampleJa = cleanStr($('editExampleJa').value);
+    it.exampleIdioms = cleanStr($('editExampleIdioms').value);
+    it.related = cleanStr($('editRelated').value);
+    it.trivia = cleanStr($('editTrivia').value);
+    it._enriched = Boolean(!hasJapanese(it.word) && it.meaning && hasJapanese(it.meaning) && isValidEnglishExample(it.example));
+    it.updatedAt = Date.now();
+    saveAll(); render(); closeModal('modalEdit');
+    showToast('変更を保存しました');
+  };
+  $('btnDeleteCard').onclick = () => {
+    if (!confirm('このカードを削除しますか？')) return;
+    const id = $('editId').value;
+    deletedIds[id] = Date.now();
+    deck = deck.filter(x => x.id !== id);
+    saveAll(); buildQueue(); render(); closeModal('modalEdit');
+    showToast('カードを削除しました');
+  };
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const openMod = document.querySelector('.modal-backdrop.open');
+      if (openMod) { openMod.classList.remove('open'); return; }
+      closeAllDropdowns();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (!document.querySelector('.modal-backdrop.open')) switchMode('search');
+      return;
+    }
+    if (document.querySelector('.modal-backdrop.open')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.key === '/') { e.preventDefault(); switchMode('search'); return; }
+    if (state.mode !== 'flashcard' || isFeedLayoutActive() || !state.queue.length) return;
+    const item = state.queue[state.currentIndex];
+    if (e.code === 'ArrowRight') { e.preventDefault(); moveCard(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); moveCard(-1); }
+    else if (e.code === 'Space' && !state.revealed) { e.preventDefault(); state.revealed = true; render(); }
+    else if (state.revealed) {
+      if (e.key === '1') gradeCard(item, 'again');
+      else if (e.key === '2') gradeCard(item, 'hard');
+      else if (e.key === '3') gradeCard(item, 'good');
+      else if (e.key === '4') gradeCard(item, 'easy');
+    }
+  });
+
+  // Auto pull-merge when returning to tab
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && isSyncConfigured() && syncCfg.autoSync && Date.now() - (syncCfg.lastSyncAt || 0) > 60000) {
+      runSync('merge', true);
+    }
+  });
+
+  // Boot
+  loadAll();
+  buildQueue();
+  render();
+  setInterval(runBackgroundWatchdogTick, 1000);
+  if (isSyncConfigured() && syncCfg.autoSync) {
+    setTimeout(() => runSync('merge', true), 800);
+  }
+})();
+</script>
+</body>
+</html>
