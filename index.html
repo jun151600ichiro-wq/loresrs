@@ -142,6 +142,8 @@
   .syl-good{background:rgba(52,211,153,0.2);color:#6ee7b7;border:1px solid rgba(52,211,153,0.45);}
   .syl-warn{background:rgba(251,191,36,0.2);color:#fde68a;border:1px solid rgba(251,191,36,0.45);}
   .syl-bad{background:rgba(248,113,113,0.2);color:#fca5a5;border:1px solid rgba(248,113,113,0.45);}
+  .syl-word{display:inline-flex;flex-direction:column;align-items:center;gap:2px;}
+  .syl-orig{font-size:0.68rem;color:var(--muted);line-height:1.1;}
   .example-box{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:10px;padding:13px 15px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
   .example-en{font-size:0.98rem;color:#f4f4f5;line-height:1.6;white-space:pre-line;word-break:break-word;flex:1;}
   .answer-area{border-top:1px solid var(--border);padding-top:18px;margin-top:14px;animation:popIn 0.16s ease-out;}
@@ -751,7 +753,7 @@
   const scheduleAutoSync=()=>{if(!isSyncConfigured()||!syncCfg.autoSync)return;state.syncDirty=true;updateSyncUI();clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync('merge',true),3500);};
   function renderIfSafe(isBackground=false){
     if(isBackground){
-      if(state.mode==='typing'||state.pronListening)return;
+      if(state.mode==='typing'||state.pronListening||state.pronAiBusy)return;
       const ae=document.activeElement;if(ae&&['INPUT','TEXTAREA','SELECT'].includes(ae.tagName))return;
     }
     render();
@@ -864,6 +866,26 @@
   const renderRegionBadge=it=>it.region==='UK'?'<span class="badge badge-uk">🇬🇧 UK</span>':it.region==='US_MANIAC'?'<span class="badge badge-usm">🇺🇸 US</span>':'';
   const renderTopicBadges=it=>Array.isArray(it.topics)&&it.topics.length?it.topics.map(t=>`<span class="badge">${esc(t)}</span>`).join(''):'';
   function extractKeyPronWords(it){if(Array.isArray(it.pronTargets)&&it.pronTargets.length)return it.pronTargets;const b=getActiveWordForAccent(it),ws=b.split(/\s+/).filter(Boolean);if(ws.length<=5&&it.category!=='Passage')return[b];const u=[...new Set(ws.map(w=>w.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g,'')).filter(w=>w.length>=5&&!STOP_WORDS.has(w.toLowerCase())))].sort((a,b)=>b.length-a.length);return u.length?u.slice(0,4):[ws[0]];}
+  function buildPronTargetItems(it){
+    const aw=cleanStr(getActiveWordForAccent(it)),out=[],seen=new Set();
+    const push=(label,text)=>{const t=cleanStr(text);if(!t)return;const k=t.toLowerCase();if(seen.has(k))return;seen.add(k);out.push({label,text:t});};
+    const ws=aw.split(/\s+/).filter(Boolean);
+    if(it.category==='Passage'||ws.length>22){
+      const fS=cleanStr((aw.match(/[^.!?]+[.!?]*/)||[aw])[0]),fw=fS.split(/\s+/).filter(Boolean);
+      push(fw.length>6?'1文目':fS,fw.length<=24?fS:fw.slice(0,20).join(' '));
+    }else if(aw){push(ws.length>6?'全体':aw,aw);}
+    if(ws.length>=2){
+      const cw=ws.map(w=>w.replace(/^[^a-zA-ZÀ-ÿ]+|[^a-zA-ZÀ-ÿ'’\-]+$/g,'')).filter(w=>w.length>=2);
+      const pick=(ws.length<=5&&it.category!=='Passage')?cw:[...new Set(cw.filter(w=>w.length>=4&&!STOP_WORDS.has(w.toLowerCase())))].sort((a,b)=>b.length-a.length).slice(0,4);
+      pick.forEach(w=>push(w,w));
+    }
+    const ex=cleanStr(it.example||'');
+    if(ex&&ex.toLowerCase()!==aw.toLowerCase()){
+      const fE=cleanStr((ex.match(/[^.!?]+[.!?]*/)||[ex])[0]),ew=fE.split(/\s+/).filter(Boolean);
+      if(ew.length>=2&&ew.length<=22)push('例文',fE);
+    }
+    return out.length?out:[{label:aw,text:aw}];
+  }
   const updateLayoutButton=()=>$('btnToggleLayout').textContent=settings.layoutMode==='auto'?(isFeedLayoutActive()?'自動・縦':'自動・1枚'):(settings.layoutMode==='feed'?'縦固定':'1枚固定');
   const updateVoiceButtons=()=>{$('btnToggleAccent').textContent=settings.accent==='en-US'?'🇺🇸 US':'🇬🇧 UK';$('btnToggleSpeed').textContent=settings.rate===1.0?'1.0x':'0.75x';};
 
@@ -928,7 +950,7 @@
   function detachRecognition(rec){if(!rec)return;rec.onstart=null;rec.onspeechend=null;rec.onresult=null;rec.onerror=null;rec.onend=null;}
   function updatePronStatusDom(cardId){const el=document.querySelector(`[data-card-id="${cardId}"] [data-pron-result]`);if(el)el.innerHTML=state.pronResultHtml;}
   const isSafariIos=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  let wavCtx=null,wavStream=null,wavSrc=null,wavProc=null,wavGain=null,wavChunks=[],wavTimer=null,wavCancelled=false,wavPeak=0,wavStartAt=0,lastOwnUrl='',lastOwnCardId='',ownAudioEl=null;
+  let wavEvalSeq=0,wavCtx=null,wavStream=null,wavSrc=null,wavProc=null,wavGain=null,wavChunks=[],wavTimer=null,wavCancelled=false,wavPeak=0,wavStartAt=0,lastOwnUrl='',lastOwnCardId='',ownAudioEl=null;
   const wavSetSession=t=>{try{if('audioSession'in navigator&&navigator.audioSession)navigator.audioSession.type=t;}catch{}};
   const refreshWavView=()=>{if(state.mode==='search'&&$('netDictContainer'))renderNetDictResult();else render();};
   function stopOwnPlayback(){try{if(ownAudioEl){ownAudioEl.pause();ownAudioEl.removeAttribute('src');ownAudioEl.load();}}catch{}}
@@ -939,14 +961,16 @@
       wavCancelled=true;cleanupWavNodes();
       if(wavStream){try{wavStream.getTracks().forEach(t=>t.stop());}catch{}wavStream=null;}
       wavSetSession('playback');wavSetSession('auto');
-      state.pronAiRecording=false;
+      wavEvalSeq++;state.pronAiRecording=false;state.pronAiBusy=false;
     }
   }
   function encodeWavBlob(chunks,inRate,outRate=16000){
     let total=0;for(const c of chunks)total+=c.length;
     const merged=new Float32Array(total);let off=0;
     for(const c of chunks){merged.set(c,off);off+=c.length;}
-    let sIdx=0,eIdx=total-1;const thr=0.015,pad=Math.floor(inRate*0.1);
+    let peak=0;for(let i=0;i<total;i++){const a=Math.abs(merged[i]);if(a>peak)peak=a;}
+    const gain=(peak>0.01&&peak<0.5)?Math.min(4.0,0.8/peak):1.0;
+    let sIdx=0,eIdx=total-1;const thr=Math.max(0.006,peak*0.04),pad=Math.floor(inRate*0.15);
     while(sIdx<eIdx&&Math.abs(merged[sIdx])<thr)sIdx++;
     while(eIdx>sIdx&&Math.abs(merged[eIdx])<thr)eIdx--;
     sIdx=Math.max(0,sIdx-pad);eIdx=Math.min(total-1,eIdx+pad);
@@ -963,24 +987,25 @@
     for(let i=0;i<newLen;i++){
       const a=Math.floor(i*ratio),b=Math.min(use.length,Math.floor((i+1)*ratio));
       let sum=0;for(let j=a;j<b;j++)sum+=use[j];
-      const s=Math.max(-1,Math.min(1,b>a?sum/(b-a):0));
+      const s=Math.max(-1,Math.min(1,(b>a?sum/(b-a):0)*gain));
       view.setInt16(pos,s<0?s*0x8000:s*0x7FFF,true);pos+=2;
     }
     return new Blob([buf],{type:'audio/wav'});
   }
   function buildWavPronHtml(targetText,bt,score,syls,tip,cardId){
     const sc=Math.max(0,Math.min(100,Math.round(score)));
-    const label=sc>=85?'Great!':sc>=60?'Good':'Retry';
+    const label=sc>=85?'Great!':sc>=60?'Almost':'Retry';
     const col=sc>=85?'var(--green)':sc>=60?'var(--amber)':'var(--red)';
     let mid='';
     if(Array.isArray(syls)&&syls.length){
-      mid=`<div class="syl-row">${syls.map(x=>{const lv=x?.lv==='good'?'syl-good':x?.lv==='warn'?'syl-warn':'syl-bad';return `<span class="syl-chip ${lv}">${esc(x?.s||'')}</span>`;}).join('')}</div>`;
+      mid=`<div class="syl-row">${syls.map(x=>{const lv=x?.lv==='good'?'syl-good':x?.lv==='warn'?'syl-warn':'syl-bad';const ch=`<span class="syl-chip ${lv}">${esc(x?.s||'')}</span>`;return x?.w?`<span class="syl-word"><span class="syl-orig">${esc(x.w)}</span>${ch}</span>`:ch;}).join('')}</div>`;
     }else{
       const h=new Set(String(bt||'').toLowerCase().replace(/[^a-z0-9\s']/g,'').split(/\s+/).filter(Boolean));
-      mid=`<div style="margin-top:4px;">${String(targetText||'').split(/\s+/).filter(Boolean).map(w=>{const cw=w.toLowerCase().replace(/[^a-z0-9']/g,'');return `<span class="${h.has(cw)||Array.from(h).some(x=>similarity(cw,x)>=80)?'word-ok':'word-miss'}">${esc(w)}</span>`;}).join(' ')}</div>`;
+      mid=`<div style="margin-top:4px;">${String(targetText||'').split(/\s+/).filter(Boolean).map(w=>{const cw=w.toLowerCase().replace(/[^a-z0-9']/g,'');return `<span class="${(sc>=30&&(h.has(cw)||Array.from(h).some(x=>similarity(cw,x)>=80)))?'word-ok':'word-miss'}">${esc(w)}</span>`;}).join(' ')}</div>`;
     }
     const ownBtn=(lastOwnUrl&&lastOwnCardId===cardId)?`<button class="btn btn-xs" style="margin-top:6px;" data-play-own="${esc(cardId)}">${ICO.vol} 自分の声</button>`:'';
-    return `<div><strong style="color:${col};">${sc}% ${label}</strong> <span style="font-size:0.78rem;color:var(--muted);">"${esc(bt)}"</span></div>${mid}${tip?`<div style="margin-top:4px;font-size:0.78rem;color:var(--text-2);">💡 ${esc(tip)}</div>`:''}${ownBtn}`;
+    const heardTxt=bt?` <span style="font-size:0.78rem;color:var(--muted);">"${esc(bt)}"</span>`:'';
+    return `<div><strong style="color:${col};">${sc}% ${label}</strong>${heardTxt}</div>${mid}${tip?`<div style="margin-top:4px;font-size:0.78rem;color:var(--text-2);">💡 ${esc(tip)}</div>`:''}${ownBtn}`;
   }
   function playOwnWav(cardId){
     if(!lastOwnUrl||lastOwnCardId!==cardId)return;
@@ -1007,49 +1032,163 @@
     if(lastOwnUrl){try{URL.revokeObjectURL(lastOwnUrl);}catch{}}
     lastOwnUrl=URL.createObjectURL(blob);lastOwnCardId=cardId;
     const keys=getApiKeys();
-    state.pronAiBusy=true;state.pronResultHtml=`<span style="color:var(--cyan);">採点中… (${dur}s)</span>`;refreshWavView();
+    const myEval=++wavEvalSeq;
+    state.pronAiBusy=true;state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:var(--cyan);">判定中…</span>';refreshWavView();
     try{
-      const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||'').split(',')[1]||'');fr.onerror=()=>rej(new Error('音声変換失敗'));fr.readAsDataURL(blob);});
-      const baseModels=['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-4-hydrogen'];
-      const prompt=`Rate English pron (${settings.accent==='en-GB'?'UK':'US'}) of "${targetText}". Compact JSON only. "t"=heard,"sc"=0-100,"sy"=[[syllable_or_word,2|1|0]] (2=clear,1=warn,0=wrong),"tip"=1 short tip in ${getLangName()}:\n{"t":"","sc":90,"sy":[["yoo",2],["duh",1]],"tip":""}`;
-      let parsed=null,lastErr=null;
-      for(let ki=0;ki<keys.length&&!parsed;ki++){
-        const now=Date.now();
-        const ready=baseModels.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)<=now);
-        const cool=baseModels.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)>now).sort((a,b)=>(keyModelCooldowns[`${ki}:${a}`]||0)-(keyModelCooldowns[`${ki}:${b}`]||0));
-        const q=ready.length?ready:cool.slice(0,1);
-        for(const model of q){
-          try{
-            const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-            const genCfg={maxOutputTokens:320};
-            if(model==='gemini-4-hydrogen')genCfg.thinkingConfig={thinkingLevel:'LOW'};
-            const r=await fetchWithTimeout(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys[ki]},body:JSON.stringify({contents:[{parts:[{text:prompt},{inlineData:{mimeType:'audio/wav',data:b64}}]}],generationConfig:genCfg})},18000);
-            const d=await r.json().catch(()=>({}));
-            if(!r.ok){
-              const msg=d?.error?.message||`HTTP ${r.status}`;
-              if(r.status===429||/quota|rate limit|resource_exhausted/i.test(msg))keyModelCooldowns[`${ki}:${model}`]=Date.now()+65000;
-              else if(r.status===503)keyModelCooldowns[`${ki}:${model}`]=Date.now()+25000;
-              else if(r.status===404)keyModelCooldowns[`${ki}:${model}`]=Date.now()+3600000;
-              syncModelCooldownSummary(model,keys.length);updateLastModelInfo();
-              throw new Error(msg);
+      const _u8=new Uint8Array(await blob.arrayBuffer());
+      let _bin='';for(let i=0;i<_u8.length;i+=8192)_bin+=String.fromCharCode.apply(null,_u8.subarray(i,i+8192));
+      const b64=btoa(_bin);
+      const _pClean17=s=>cleanStr(String(s||'').replace(/\[(silence|noise|unclear|none|unintelligible|music|inaudible|blank)\]/gi,'').replace(/\((silence|noise|unclear|none|unintelligible)\)/gi,''));
+      const _pNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’`]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()
+        .replace(/\b([a-z]+)our\b/g,'$1or').replace(/\b([a-z]+)ise\b/g,'$1ize').replace(/\b([a-z]+)ised\b/g,'$1ized').replace(/\b([a-z]+)ising\b/g,'$1izing').replace(/\b([a-z]+)tre\b/g,'$1ter').replace(/\b([a-z]+)yse\b/g,'$1yze')
+        .replace(/\bgrey\b/g,'gray').replace(/\bplough\b/g,'plow').replace(/\btyre\b/g,'tire').replace(/\baluminium\b/g,'aluminum')
+        .replace(/\bim\b/g,'i am').replace(/\bdont\b/g,'do not').replace(/\bcant\b/g,'cannot').replace(/\bwanna\b/g,'want to').replace(/\bgonna\b/g,'going to').replace(/\bgotta\b/g,'got to');
+      const _pSkel=s=>_pNorm(s).replace(/\s+/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/qu/g,'kw').replace(/wh/g,'w').replace(/kn/g,'n').replace(/wr/g,'r').replace(/tch|ch/g,'C').replace(/dge/g,'j').replace(/c([eiy])/g,'s$1').replace(/c/g,'k').replace(/x/g,'ks').replace(/you/g,'yu').replace(/ee|ea/g,'I').replace(/oo|ew/g,'U').replace(/ou|ow/g,'au').replace(/(.)\1+/g,'$1');
+      const _pJson=txt=>{
+        const c=String(txt||'').replace(/<thought>[\s\S]*?<\/thought>/gi,'').replace(/<\|channel>thought[\s\S]*?<channel\|>/gi,'').replace(/```json/gi,'').replace(/```/g,'').trim();
+        try{const p=JSON.parse(c);return Array.isArray(p)?p[0]:p;}catch{}
+        const i=c.indexOf('{'),j=c.lastIndexOf('}');
+        if(i!==-1&&j>i){try{return JSON.parse(c.slice(i,j+1).replace(/,\s*}/g,'}'));}catch{}}
+        const a=extractJsonArrayResilient(c);return Array.isArray(a)?a[0]:a;
+      };
+      const _callPron=async(modelList,promptText,maxTok,validator)=>{
+        let lastErr=null;
+        for(let ki=0;ki<keys.length;ki++){
+          if(myEval!==wavEvalSeq)throw new Error('CANCELLED');
+          const now=Date.now();
+          const ready=modelList.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)<=now);
+          const cool=modelList.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)>now).sort((a,b)=>(keyModelCooldowns[`${ki}:${a}`]||0)-(keyModelCooldowns[`${ki}:${b}`]||0));
+          const q=ready.length?ready:cool.slice(0,1);
+          for(const model of q){
+            if(myEval!==wavEvalSeq)throw new Error('CANCELLED');
+            const isLite=/flash-lite/i.test(model),timeoutMs=isLite?6500:10000;
+            let useThink=true,useJsonMime=true;
+            for(let att=0;att<3;att++){
+              try{
+                const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+                const genCfg={maxOutputTokens:isLite?maxTok:Math.max(maxTok,768)};
+                if(useJsonMime)genCfg.responseMimeType='application/json';
+                if(useThink)genCfg.thinkingConfig={thinkingLevel:isLite?'MINIMAL':'LOW'};
+                const r=await fetchWithTimeout(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys[ki]},body:JSON.stringify({contents:[{parts:[{text:promptText},{inlineData:{mimeType:'audio/wav',data:b64}}]}],generationConfig:genCfg})},timeoutMs);
+                const d=await r.json().catch(()=>({}));
+                if(!r.ok){
+                  const msg=d?.error?.message||`HTTP ${r.status}`;
+                  if(r.status===400&&(useThink||useJsonMime)){
+                    if(/thinking/i.test(msg)&&useThink){useThink=false;continue;}
+                    if(/mime|json|response/i.test(msg)&&useJsonMime){useJsonMime=false;continue;}
+                    useThink=false;useJsonMime=false;continue;
+                  }
+                  if(r.status===429||/quota|rate limit|resource_exhausted/i.test(msg))keyModelCooldowns[`${ki}:${model}`]=Date.now()+65000;
+                  else if(r.status===503)keyModelCooldowns[`${ki}:${model}`]=Date.now()+25000;
+                  else if(r.status===404)keyModelCooldowns[`${ki}:${model}`]=Date.now()+3600000;
+                  syncModelCooldownSummary(model,keys.length);updateLastModelInfo();
+                  throw new Error(msg);
+                }
+                const txt=(d?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('\n').trim();
+                if(!txt)throw new Error('EMPTY_TEXT');
+                const parsed=_pJson(txt);
+                if(validator(parsed)){
+                  delete keyModelCooldowns[`${ki}:${model}`];syncModelCooldownSummary(model,keys.length);
+                  return{parsed,model};
+                }
+                throw new Error('INVALID_JSON');
+              }catch(e){lastErr=e;break;}
             }
-            const txt=(d?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('\n').trim();
-            if(!txt)throw new Error('EMPTY_TEXT');
-            const arr=extractJsonArrayResilient(txt);parsed=Array.isArray(arr)?arr[0]:arr;
-            if(parsed&&(parsed.t!==undefined||parsed.transcript!==undefined||parsed.sc!==undefined||parsed.score!==undefined)){
-              delete keyModelCooldowns[`${ki}:${model}`];syncModelCooldownSummary(model,keys.length);
-              lastUsedModel=model;lastUsedTask='pron';updateLastModelInfo();break;
-            }
-          }catch(e){lastErr=e;}
+          }
         }
+        throw lastErr||new Error('AI判定に失敗しました');
+      };
+      const isMultiWord=cleanStr(targetText).split(/\s+/).filter(Boolean).length>=2;
+      const sySpec=isMultiWord
+        ?`one entry per word in order: [{"w":"original_word","s":"phonetic_respelling_heard","lv":"good|warn|bad"}]`
+        :`2-5 phonetic respelling syllables as heard: [{"s":"yoo","lv":"good"},{"s":"duh","lv":"warn"},{"s":"ruhs","lv":"good"}]`;
+      const hearPrompt=`Transcribe EXACTLY what is spoken (no guessing/autocorrect). Silence/noise/cough -> {"h":"","lg":"noise"}. Non-English -> literal text + ISO code. JSON: {"h":"","lg":"en"}`;
+      const coachPrompt=`English pronunciation coach (${settings.accent==='en-GB'?'UK':'US'}).\nTarget: "${targetText}"\nListen strictly to the audio:\n"t": literal words heard (never copy Target if audio differs).\n"m": "exact"|"close"|"wrong"|"noise".\n"sc": 0-100 (0-20 wrong/non-EN/noise, 21-59 major error like L/R, B/V, TH/S, vowel swap or skipped word, 60-84 understandable with flaw, 85-100 clear native-like).\n"sy": ${sySpec} (good=85+, warn=60-84, bad=<60).\n"tip": 1 short tip in ${getLangName()} (empty if 95+).\nJSON: {"t":"","m":"","sc":0,"sy":[],"tip":""}`;
+      const fastModels=['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-4-hydrogen'];
+      const [hearSet,coachSet]=await Promise.allSettled([
+        _callPron(fastModels,hearPrompt,160,p=>Boolean(p&&typeof p==='object'&&('h' in p||'lg' in p))),
+        _callPron(fastModels,coachPrompt,512,p=>Boolean(p&&typeof p==='object'&&('sc' in p||'score' in p||'t' in p||'m' in p)))
+      ]);
+      if(myEval!==wavEvalSeq)return;
+      const hearOk=hearSet.status==='fulfilled',coachOk=coachSet.status==='fulfilled';
+      if(!hearOk&&!coachOk)throw coachSet.reason||hearSet.reason||new Error('AI判定に失敗しました');
+      const hearRes=hearOk?hearSet.value.parsed:{},coachRes=coachOk?coachSet.value.parsed:{};
+      const rawH=_pClean17(hearRes.h??''),hLg=cleanStr(hearRes.lg||'').toLowerCase();
+      const rawC=_pClean17(coachRes.t??coachRes.transcript??''),cMode=cleanStr(coachRes.m||'').toLowerCase();
+      const displayHeard=hearOk?(rawH||rawC):rawC;
+      const tRaw=_pNorm(targetText),hRaw=hearOk?_pNorm(rawH):'',cRaw=coachOk?_pNorm(rawC):'';
+      const primary=hearOk?hRaw:cRaw;
+      const tWords=tRaw.split(' ').filter(Boolean),pWords=primary.split(' ').filter(Boolean);
+      const compactT=tRaw.replace(/\s+/g,''),compactP=primary.replace(/\s+/g,'');
+      const compSim=(compactT&&compactP)?Math.round((1-levenshtein(compactT,compactP)/Math.max(compactT.length,compactP.length))*100):0;
+      const phT=_pSkel(tRaw),phP=_pSkel(primary);
+      const phSim=(phT&&phP)?Math.round((1-levenshtein(phT,phP)/Math.max(phT.length,phP.length))*100):0;
+      const usedIdx=new Set();let hitSum=0;
+      for(const tw of tWords){
+        let best=0,bi=-1;
+        for(let i=0;i<pWords.length;i++){
+          if(usedIdx.has(i))continue;
+          const pw=pWords[i],ws=tw===pw?100:Math.round((1-levenshtein(tw,pw)/Math.max(tw.length,pw.length))*100);
+          if(ws>best){best=ws;bi=i;}
+        }
+        if(best>=75&&bi>=0){usedIdx.add(bi);hitSum+=best/100;}
       }
-      if(!parsed)throw lastErr||new Error('AI判定に失敗しました');
-      const tr=cleanStr(parsed.t??parsed.transcript??''),rawSc=parsed.sc??parsed.score,sc=Number.isFinite(Number(rawSc))?Number(rawSc):similarity(targetText,tr);
-      const rawSy=Array.isArray(parsed.sy)?parsed.sy.map(x=>Array.isArray(x)?{s:x[0],lv:Number(x[1])===2?'good':Number(x[1])===1?'warn':'bad'}:x):parsed.syllables;
-      state.pronResultHtml=buildWavPronHtml(targetText,tr,sc,rawSy,cleanStr(parsed.tip||''),cardId);
+      const wordCov=tWords.length?Math.round((hitSum/tWords.length)*100):0;
+      const lenRatio=pWords.length?Math.min(1,tWords.length/pWords.length):0;
+      const matchSim=Math.max(Math.round(wordCov*Math.max(0.5,lenRatio)),compSim,Math.round(phSim*0.92));
+      const exactMatch=Boolean(compactT&&compactT===compactP);
+      const containsAllTarget=Boolean(tWords.length>=1&&wordCov===100&&pWords.length>tWords.length&&pWords.length<=tWords.length+2);
+      const rawSc=coachRes.sc??coachRes.score;
+      let finalSc=(coachOk&&Number.isFinite(Number(rawSc)))?Number(rawSc):Math.round(matchSim*0.9);
+      let isNoise=false,isWrong=false;
+      if((hearOk&&(hLg==='noise'||!hRaw))||(!hearOk&&coachOk&&cMode==='noise')){
+        finalSc=0;isNoise=true;
+      }else if(hearOk&&((hLg&&hLg!=='en'&&hLg!=='und')||hasNonEnglishScript(rawH))){
+        finalSc=Math.min(finalSc,15);isWrong=true;
+      }else if(coachOk&&cMode==='wrong'&&!(hearOk&&(exactMatch||containsAllTarget))){
+        finalSc=Math.min(finalSc,Math.min(18,compSim));isWrong=true;
+      }else if(matchSim<42&&!containsAllTarget){
+        finalSc=Math.min(finalSc,Math.min(15,compSim));isWrong=true;
+      }else if(coachOk&&cMode==='wrong'&&hearOk&&exactMatch){
+        finalSc=Math.min(finalSc,55);
+      }else if(containsAllTarget){
+        finalSc=Math.min(finalSc,78);
+      }else if(tWords.length>=3&&wordCov<60&&compSim<60){
+        finalSc=Math.min(finalSc,Math.max(20,Math.min(48,Math.round(Math.max(wordCov,compSim)*0.78))));
+      }else if(!exactMatch&&tWords.length<=2){
+        const minorSpelling=(phSim>=96&&compSim>=82&&tWords.length===pWords.length);
+        const splitSound=(pWords.length>tWords.length&&phSim>=65&&compSim>=60);
+        if(minorSpelling)finalSc=Math.min(finalSc,84);
+        else if(splitSound)finalSc=Math.min(finalSc,74);
+        else finalSc=Math.min(finalSc,Math.min(58,Math.max(30,Math.round(matchSim*0.72))));
+      }else if(!exactMatch&&wordCov<85){
+        finalSc=Math.min(finalSc,Math.min(76,Math.round(Math.max(wordCov,compSim)*0.9)));
+      }
+      if(!isNoise&&!isWrong&&!containsAllTarget&&hearOk&&coachOk){
+        const bgT=hRaw.replace(/\s+/g,''),bgC=cRaw.replace(/\s+/g,'');
+        const bgSim=(bgT&&bgC)?Math.round((1-levenshtein(bgT,bgC)/Math.max(bgT.length,bgC.length))*100):0;
+        if(bgSim<55&&!exactMatch)finalSc=Math.min(finalSc,52);
+      }
+      const rawSyArr=Array.isArray(coachRes.sy)?coachRes.sy:(Array.isArray(coachRes.syllables)?coachRes.syllables:null);
+      let finalSy=rawSyArr?rawSyArr.map(x=>{
+        if(Array.isArray(x))return{s:cleanStr(x[0]),lv:Number(x[1])===2||x[1]==='good'?'good':Number(x[1])===1||x[1]==='warn'?'warn':'bad'};
+        return x&&x.s?{...(x.w?{w:cleanStr(x.w)}:{}),s:cleanStr(x.s),lv:x.lv==='good'||x.lv==='warn'||x.lv==='bad'?x.lv:'warn'}:null;
+      }).filter(Boolean):null;
+      if(isNoise||isWrong){
+        finalSy=(finalSy&&finalSy.length)?finalSy.map(x=>({...x,lv:'bad'})):targetText.split(/\s+/).filter(Boolean).slice(0,8).map(w=>({...(isMultiWord?{w}:{}),s:w,lv:'bad'}));
+      }else if(finalSc<60&&finalSy&&finalSy.length&&finalSy.every(x=>x.lv==='good')){
+        finalSy=finalSy.map(x=>({...x,lv:'warn'}));
+      }
+      let finalTip=cleanStr(coachRes.tip||'');
+      if(isNoise)finalTip='音声が聞き取れませんでした。もう一度はっきり話してみてください';
+      else if(isWrong)finalTip=displayHeard?`「${targetText}」ではなく「${displayHeard}」と聞こえました`:`「${targetText}」を認識できませんでした`;
+      lastUsedModel=coachOk?coachSet.value.model:hearSet.value.model;lastUsedTask='pron';updateLastModelInfo();
+      state.pronResultCardId=cardId;
+      state.pronResultHtml=buildWavPronHtml(targetText,isNoise?'':displayHeard,finalSc,finalSy,finalTip,cardId);
     }catch(e){
+      if(myEval!==wavEvalSeq)return;
       state.pronResultHtml=`<span style="color:var(--red);">${esc(e.message)}</span>`+((lastOwnUrl&&lastOwnCardId===cardId)?`<br><button class="btn btn-xs" style="margin-top:6px;" data-play-own="${esc(cardId)}">${ICO.vol} 自分の声</button>`:'');
-    }finally{state.pronAiBusy=false;refreshWavView();}
+    }finally{if(myEval===wavEvalSeq){state.pronAiBusy=false;refreshWavView();}}
   }
   async function startWavPronTest(targetText,cardId){
     if(state.pronAiRecording){finishWavTake(targetText,cardId);return;}
@@ -1084,9 +1223,11 @@
       };
       wavSrc.connect(wavProc);wavProc.connect(wavGain);wavGain.connect(wavCtx.destination);
       state.pronAiRecording=true;
-      state.pronResultHtml='<span style="color:#fecaca;">● 録音中 <span data-wav-lvl>0%</span></span> <span style="font-size:0.76rem;color:var(--muted);">（「■ 停止」で判定／最大6秒）</span>';
+      const tWc=cleanStr(targetText).split(/\s+/).filter(Boolean).length;
+      const maxMs=tWc<=2?6000:tWc<=7?10000:15000,maxSec=Math.round(maxMs/1000);
+      state.pronResultHtml=`<span style="color:#fecaca;">● 録音中 <span data-wav-lvl>0%</span></span> <span style="font-size:0.76rem;color:var(--muted);">（「■ 停止」で判定／最大${maxSec}秒）</span>`;
       refreshWavView();
-      wavTimer=setTimeout(()=>{if(state.pronAiRecording)finishWavTake(targetText,cardId);},6000);
+      wavTimer=setTimeout(()=>{if(state.pronAiRecording)finishWavTake(targetText,cardId);},maxMs);
     }catch(e){stopWavRec(true);state.pronResultHtml=`<span style="color:var(--red);">録音エラー: ${esc(e.message)}</span>`;refreshWavView();}
   }
   document.addEventListener('click',e=>{
@@ -1395,7 +1536,7 @@
   function buildCardBodyHtml(item,idxInQueue,isFeed){
     const aw=getActiveWordForAccent(item),ipa=getActiveIpa(item),isLong=aw.length>55||item.category==='Passage';
     const nextG=INTERVALS[Math.min(5,item.level+1)],nextE=INTERVALS[Math.min(5,item.level+2)];
-    const pts=extractKeyPronWords(item),isPO=state.pronPanelOpenId===item.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
+    const pts=buildPronTargetItems(item),isPO=state.pronPanelOpenId===item.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]?.text||aw;
     const isRev=isFeed?state.expandedIds.has(item.id):state.revealed;
     const isRO=state.openRegIds.has(item.id),isAO=state.openAltIds.has(item.id),isCO=state.openChatIds.has(item.id);
     const isRL=state.loadingFeatureKey===`reg_${item.id}`,isAL=state.loadingFeatureKey===`alt_${item.id}`,isCL=state.loadingFeatureKey===`chat_${item.id}`;
@@ -1418,7 +1559,7 @@
       ${isAO&&item.sceneEx?.example?buildSceneExampleBoxHtml(item):''}
       ${isRO&&item.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(item.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(item.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(item.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.slangJa)}</div></div>${item.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(item.registerLevels.tpoNote)}</div>`:''}</div>`:''}
       ${isCO&&state.chatMap[item.id]?.partnerLine?buildChatBoxHtml(item):''}
-      ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-primary'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'■ 停止':state.pronAiBusy?'判定中…':'● 録音'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
+      ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t.label)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-primary'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'■ 停止':state.pronAiBusy?'判定中…':'● 録音'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
       ${item.example?`<div class="example-box"><div class="example-en">${linkifyExampleWords(item.example)}</div><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}">${ICO.vol} 例文を聴く</button></div>`:'<div class="sub-block" style="color:var(--muted);margin-bottom:14px;">—</div>'}
       ${!isRev?(isFeed?'<button class="btn btn-white" style="width:100%;padding:10px;" data-action="reveal">意味・解説を見る</button>':'<div class="reveal-actions"><button class="btn btn-white" style="width:100%;padding:12px;font-size:0.9rem;" data-action="reveal">意味・解説を見る</button><div class="reveal-sub-nav"><button class="btn btn-sm" data-action="prev">← 前へ</button><button class="btn btn-sm" data-action="next">次へ →</button></div></div>'):`
         <div class="answer-area">
@@ -1509,11 +1650,11 @@
   async function fetchMultiDictionaryData(q){
     const rawQ=cleanStr(q),lowQ=rawQ.toLowerCase(),out={webInfo:'',rawDefs:[],rawExamples:[],rawIpa:'',usageTags:[],sourceNames:[]};if(!rawQ)return out;
     const [wtL,wtE,fd,wtS,wp]=await Promise.allSettled([
-      fetchWithTimeout(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(lowQ)}`,{},6000).then(r=>r.ok?r.json():null),
-      lowQ!==rawQ?fetchWithTimeout(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(rawQ)}`,{},6000).then(r=>r.ok?r.json():null):Promise.resolve(null),
-      fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(rawQ)}`,{},6000).then(r=>r.ok?r.json():null),
-      fetchWithTimeout(`https://en.wiktionary.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(rawQ)}&srlimit=3&format=json&origin=*`,{},6000).then(r=>r.ok?r.json():null),
-      fetchWithTimeout(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rawQ.replace(/\s+/g,'_'))}`,{},6000).then(r=>r.ok?r.json():null)
+      fetchWithTimeout(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(lowQ)}`,{},2500).then(r=>r.ok?r.json():null),
+      lowQ!==rawQ?fetchWithTimeout(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(rawQ)}`,{},2500).then(r=>r.ok?r.json():null):Promise.resolve(null),
+      fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(rawQ)}`,{},2500).then(r=>r.ok?r.json():null),
+      fetchWithTimeout(`https://en.wiktionary.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(rawQ)}&srlimit=3&format=json&origin=*`,{},2500).then(r=>r.ok?r.json():null),
+      fetchWithTimeout(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rawQ.replace(/\s+/g,'_'))}`,{},2500).then(r=>r.ok?r.json():null)
     ]);
     const wt=(wtL.status==='fulfilled'&&wtL.value?.en)?wtL.value:(wtE.status==='fulfilled'&&wtE.value?.en)?wtE.value:null;
     if(wt?.en){out.sourceNames.push('Wiktionary');const ls=[];for(const s of wt.en.slice(0,3))for(const d of (s.definitions||[]).slice(0,3)){const def=cleanWikiHtml(d.definition);if(def){out.rawDefs.push(def);ls.push(`(${s.partOfSpeech||''}) ${def}`);}for(const er of (d.examples||[]).slice(0,2)){const ex=cleanWikiHtml(typeof er==='string'?er:(er?.example||''));if(isValidEnglishExample(ex))out.rawExamples.push(ex);}}if(ls.length)out.webInfo+=`[Wiktionary]\n${ls.slice(0,5).join('\n')}\n`;}
@@ -1527,35 +1668,223 @@
     const def=d.rawDefs[0]||'',tagStr=d.usageTags.length?` [${d.usageTags.join(' / ')}]`:'',sens=/\b(slur|derogatory|offensive|vulgar|pejorative|taboo|profanity|ethnic|racial|sexual)\b/i.test(tagStr+' '+def);
     const ex=d.rawExamples.find(isValidEnglishExample)||`In sociolinguistic, literary, or media-analysis contexts, the term "${q}" is documented as ${sens?'a sensitive or derogatory expression whose usage requires strong caution':'a notable English expression'}.`;
     const src=d.sourceNames.length?d.sourceNames.join(' / '):'Dictionary';
-    return makeItem({word:q,category:sens?'Slang':'C1',region:'NONE',topics:sens?['歴史・文化・宗教','ネット・SNS']:['日常・会話'],ipaUS:d.rawIpa,ipaUK:d.rawIpa,meaning:`[${src}${tagStr}] ${def||'—'}`,example:ex,exampleJa:`(${src})`,trivia:`Source: ${src}${d.usageTags.length?` / ${d.usageTags.join(', ')}`:''}`,_enriched:true},true);
+    return makeItem({word:q,category:sens?'Slang':'B2',region:'NONE',topics:sens?['歴史・文化・宗教','ネット・SNS']:['日常・会話'],ipaUS:d.rawIpa,ipaUK:d.rawIpa,meaning:`[${src}${tagStr}] ${def||'—'}`,example:ex,exampleJa:`(${src})`,trivia:`Source: ${src}${d.usageTags.length?` / ${d.usageTags.join(', ')}`:''}`,_enriched:true},true);
+  }
+  let lookupSeq=0,lookupAbortCtrl=null;
+  const dictMemCache=new Map();
+  function _extractPartialDict(rawText){
+    const src=String(rawText||'').replace(/<thought>[\s\S]*?<\/thought>/gi,'').replace(/<\|channel>thought[\s\S]*?<channel\|>/gi,'').replace(/```json/gi,'').replace(/```/g,'');
+    const st=src.indexOf('{');if(st===-1)return null;
+    const s=src.slice(st),out={};
+    const keys=['word','correctedWord','category','region','ipaUS','ipaUK','pronunciationTip','meaning','example','exampleJa','exampleIdioms','related','trivia','usWord','ukWord','ukUsDiff'];
+    const readStr=idx=>{
+      let i=idx,val='';
+      while(i<s.length){
+        const ch=s[i];
+        if(ch==='\\'){
+          if(i+1>=s.length)return val;
+          const nx=s[i+1];
+          if(nx==='n')val+='\n';else if(nx==='r'){}else if(nx==='t')val+='\t';
+          else if(nx==='"'||nx==='\\'||nx==='/')val+=nx;
+          else if(nx==='u'){if(i+5>=s.length)return val;const code=parseInt(s.slice(i+2,i+6),16);if(!Number.isNaN(code))val+=String.fromCharCode(code);i+=4;}
+          else val+=nx;
+          i+=2;continue;
+        }
+        if(ch==='"')return val;
+        val+=ch;i++;
+      }
+      return val;
+    };
+    for(const k of keys){
+      const m=new RegExp(`(?:^|[{,\\s])"${k}"\\s*:\\s*"`).exec(s);
+      if(m)out[k]=readStr(m.index+m[0].length);
+    }
+    const tm=/(?:^|[{,\s])"topics"\s*:\s*\[([^\]]*)\]/.exec(s);
+    if(tm){const arr=[...tm[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]);if(arr.length)out.topics=arr;}
+    return Object.keys(out).length?out:null;
+  }
+  async function _streamDictGemini({prompt,outerSignal,onPartial}){
+    const keys=getApiKeys();if(!keys.length)throw new Error('API key not set');
+    const baseList=getBaseModelList({task:'dict'});let lastErr=null,saw429=false;
+    for(let ki=0;ki<keys.length;ki++){
+      if(outerSignal?.aborted)throw new Error('ABORTED');
+      const key=keys[ki],now=Date.now();
+      const ready=baseList.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)<=now);
+      const cool=baseList.filter(m=>(keyModelCooldowns[`${ki}:${m}`]||0)>now).sort((a,b)=>(keyModelCooldowns[`${ki}:${a}`]||0)-(keyModelCooldowns[`${ki}:${b}`]||0));
+      const q=ready.length?ready:cool.slice(0,1);
+      for(const model of q){
+        if(outerSignal?.aborted)throw new Error('ABORTED');
+        const isG=/^gemma/i.test(model),isLite=/flash-lite/i.test(model);
+        let useThink=!isG,useJsonMime=!isG,relaxSafety=!isG;
+        for(let att=0;att<3;att++){
+          const ctrl=new AbortController();
+          const onOut=()=>ctrl.abort('OUTER');
+          if(outerSignal)outerSignal.addEventListener('abort',onOut,{once:true});
+          const firstTimer=setTimeout(()=>ctrl.abort('TIMEOUT'),isLite?9000:14000);
+          const totalTimer=setTimeout(()=>ctrl.abort('TIMEOUT'),30000);
+          let gotText=false;
+          try{
+            const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+            const genCfg={temperature:0.65,maxOutputTokens:isLite?2048:2560};
+            if(useJsonMime)genCfg.responseMimeType='application/json';
+            if(useThink)genCfg.thinkingConfig={thinkingLevel:isLite?'MINIMAL':'LOW'};
+            const body={contents:[{parts:[{text:prompt}]}],generationConfig:genCfg};
+            if(relaxSafety)body.safetySettings=['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'BLOCK_NONE'}));
+            const t0=performance.now();logApi(`STREAM ${model}`);
+            const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal:ctrl.signal});
+            if(!res.ok){
+              clearTimeout(firstTimer);
+              const d=await res.json().catch(()=>({}));const msg=d?.error?.message||`HTTP ${res.status}`;
+              if(res.status===400&&(useThink||useJsonMime||relaxSafety)){
+                if(/thinking/i.test(msg)&&useThink){useThink=false;continue;}
+                if(/mime|json|response/i.test(msg)&&useJsonMime){useJsonMime=false;continue;}
+                if(/safety|threshold|BLOCK_NONE/i.test(msg)&&relaxSafety){relaxSafety=false;continue;}
+                useThink=false;useJsonMime=false;relaxSafety=false;continue;
+              }
+              const err=new Error(msg);err.status=(res.status===429||/quota|rate limit|resource_exhausted/i.test(msg))?429:res.status;throw err;
+            }
+            if(!res.body?.getReader){
+              clearTimeout(firstTimer);
+              const out=await callSingleEndpoint({key,model,prompt,useGoogleSearch:false,relaxSafety});
+              lastUsedModel=model;lastUsedTask='dict';delete keyModelCooldowns[`${ki}:${model}`];syncModelCooldownSummary(model,keys.length);updateLastModelInfo();
+              return out;
+            }
+            const reader=res.body.getReader(),dec=new TextDecoder('utf-8');
+            let sseBuf='',accum='',lastPaint=0;
+            const consumeLine=line=>{
+              const tr=line.trim();if(!tr.startsWith('data:'))return;
+              const payload=tr.slice(5).trim();if(!payload||payload==='[DONE]')return;
+              let obj;try{obj=JSON.parse(payload);}catch{return;}
+              const parts=obj?.candidates?.[0]?.content?.parts||[];
+              let added='';
+              for(const p of parts){if(!p.thought&&typeof p.text==='string')added+=p.text;}
+              if(!added)return;
+              if(!gotText){gotText=true;clearTimeout(firstTimer);}
+              accum+=added;
+              if(onPartial){
+                const ts=performance.now();
+                if(ts-lastPaint>=80){
+                  lastPaint=ts;
+                  const partial=_extractPartialDict(accum);
+                  if(partial)onPartial(partial);
+                }
+              }
+            };
+            while(true){
+              const {done,value}=await reader.read();
+              if(done)break;
+              sseBuf+=dec.decode(value,{stream:true});
+              const lines=sseBuf.split('\n');sseBuf=lines.pop()||'';
+              for(const l of lines)consumeLine(l);
+            }
+            sseBuf+=dec.decode();
+            if(sseBuf.trim())for(const l of sseBuf.split('\n'))consumeLine(l);
+            if(!accum.trim())throw new Error('EMPTY_TEXT');
+            const out=extractJsonArrayResilient(accum);
+            lastUsedModel=model;lastUsedTask='dict';delete keyModelCooldowns[`${ki}:${model}`];syncModelCooldownSummary(model,keys.length);updateLastModelInfo();
+            logApi(`✓ ${model} stream (${((performance.now()-t0)/1000).toFixed(1)}s)`);
+            return out;
+          }catch(e){
+            if(outerSignal?.aborted)throw new Error('ABORTED');
+            const err=(e?.name==='AbortError')?new Error('Timeout'):e;
+            lastErr=err;
+            if(err.status===429){saw429=true;keyModelCooldowns[`${ki}:${model}`]=Date.now()+65000;logApi(`↪ ${model} 429→次段`);}
+            else if(err.status===503){keyModelCooldowns[`${ki}:${model}`]=Date.now()+25000;logApi(`↪ ${model} 503→次段`);}
+            else if(err.status===404){keyModelCooldowns[`${ki}:${model}`]=Date.now()+3600000;logApi(`↪ ${model} 404→skip`);}
+            syncModelCooldownSummary(model,keys.length);updateLastModelInfo();
+            if(!settings.autoRelay)throw err;
+            break;
+          }finally{
+            clearTimeout(firstTimer);clearTimeout(totalTimer);
+            if(outerSignal)outerSignal.removeEventListener('abort',onOut);
+          }
+        }
+      }
+    }
+    if(lastErr&&saw429)lastErr.status=429;throw lastErr||new Error('Quota exhausted');
   }
   async function lookupWordOnlineAndAi(q){
-    state.lastLookupQuery=q;state.netDictLoading=true;state.netDictItem=null;state.netDictError='';renderNetDictResult();
-    q=cleanStr(normalizeFullwidthPunct(q));const isNonEn=hasNonEnglishScript(q),tl=getTargetLang(),ln=getLangName(tl),d=isNonEn?{webInfo:'',rawDefs:[],rawExamples:[],rawIpa:'',usageTags:[],sourceNames:[]}:await fetchMultiDictionaryData(q);
+    const myLookup=++lookupSeq;
+    if(lookupAbortCtrl){try{lookupAbortCtrl.abort('NEW_LOOKUP');}catch{}}
+    const myCtrl=new AbortController();lookupAbortCtrl=myCtrl;
+    if(state.pronAiRecording||state.pronListening||state.pronAiBusy)stopPronTest(false);
+    const rawClean=cleanStr(normalizeFullwidthPunct(q)),isNonEn=hasNonEnglishScript(rawClean),tl=getTargetLang(),ln=getLangName(tl);
+    const cacheKey=`${tl}:${normKey(rawClean)}`;
+    const allowCache=!(state.lastLookupQuery&&normKey(state.lastLookupQuery)===normKey(rawClean)&&state.netDictItem&&!state.netDictItem._streaming);
+    state.lastLookupQuery=rawClean;state.pronPanelOpenId=null;state.pronTargetIdx=0;state.pronResultHtml='';state.pronResultCardId=null;state.netDictError='';
+    if(allowCache&&dictMemCache.has(cacheKey)){
+      const cached=dictMemCache.get(cacheKey);
+      const clone=makeItem({...cached,id:uid(),i18n:cached.i18n?JSON.parse(JSON.stringify(cached.i18n)):{},createdAt:Date.now(),updatedAt:Date.now()},true);
+      state.netDictLoading=false;state.netDictItem=clone;renderNetDictResult();return;
+    }
+    state.netDictLoading=true;state.netDictItem=null;renderNetDictResult();
+    const emptyDict={webInfo:'',rawDefs:[],rawExamples:[],rawIpa:'',usageTags:[],sourceNames:[]};
+    const dictPromise=isNonEn?Promise.resolve(emptyDict):fetchMultiDictionaryData(rawClean).catch(()=>emptyDict);
     try{
-      if(!getApiKeys().length){if(d.rawDefs.length){state.netDictItem=buildDictionaryFallbackItem(q,d);return;}openModal('modalSettings');throw new Error('API key not set');}
+      if(!getApiKeys().length){
+        const d=await dictPromise;if(myLookup!==lookupSeq)return;
+        if(d.rawDefs.length){state.netDictItem=buildDictionaryFallbackItem(rawClean,d);return;}
+        openModal('modalSettings');throw new Error('API key not set');
+      }
       const idmSample=tl==='ja'?'fall for（引っかかる）/ stir the pot（波風を立てる）':`idiom1 (meaning in ${ln}) / idiom2 (meaning in ${ln})`;
       const relSample=tl==='ja'?'preserve（厳格に維持する）/ hang on to（手放さず保つ）':`expr1 (nuance in ${ln}) / expr2 (nuance in ${ln})`;
-      const prompt=`Neutral academic English lexicographer. Query:"${q}"\n${d.webInfo?`Dict:\n${d.webInfo}`:''}\n${isNonEn?'"word" MUST be English only (translate non-English query into natural English).':'Keep English phrases/sentences intact (including accented loanwords like café/déjà vu and curly apostrophes like don’t); fill "correctedWord" ONLY for an unmistakable typo or severely garbled spelling (NEVER alter slang like finna/tryna/cuz/SYBAU, UK spellings like colour/favour, or game proper nouns like anemo/favonius/homa).'}\nWrite meaning, exampleJa, exampleIdioms, related, trivia, and pronunciationTip in detailed ${ln}. Document even slurs/vulgar/sensitive terms objectively with neutral metalanguage 100% English example.\n${buildSchemaRules(ln,tl)}\nPure JSON 1-item array:[{"correctedWord":"","word":"english_only","category":"C1","region":"NONE","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/ˈsæmpəl/","ipaUK":"/ˈsɑːmpəl/","pronunciationTip":"linking/flapping/stress & US/UK tips in ${ln}","pronTargets":[],"meaning":"accurate definition in ${ln}","example":"natural 100% English sentence weaving 1-2 extra idioms/collocations (or 2-line A/B dialogue if sentence/Passage)","exampleJa":"natural translation in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed etymology, cultural lore, cognitive/social background & usage caution in ${ln}"}]`;
-      let row=null;try{const ls=await callGemini({task:'dict',prompt});if(ls?.[0])row=ls[0];}catch(e){logApi(e.message.slice(0,50));}
+      const prompt=`Neutral academic English lexicographer. Query:"${rawClean}"\n${isNonEn?'"word" MUST be English only (translate non-English query into natural English).':'Keep English phrases/sentences intact (including accented loanwords like café/déjà vu and curly apostrophes like don’t); fill "correctedWord" ONLY for an unmistakable typo or severely garbled spelling (NEVER alter slang like finna/tryna/cuz/SYBAU, UK spellings like colour/favour, or game proper nouns like anemo/favonius/homa).'}\nWrite meaning, exampleJa, exampleIdioms, related, trivia, and pronunciationTip in detailed ${ln}. Document even slurs/vulgar/sensitive terms objectively with neutral metalanguage 100% English example.\n${buildSchemaRules(ln,tl)}\nOutput keys in this EXACT order for streaming. Pure JSON object ONLY (no markdown, no array):\n{"word":"english_only","correctedWord":"","category":"","region":"","topics":[],"ipaUS":"","ipaUK":"","pronunciationTip":"linking/flapping/stress & US/UK tips in ${ln}","meaning":"accurate definition in ${ln}","example":"natural 100% English sentence weaving 1-2 extra idioms/collocations (or 2-line A/B dialogue if sentence/Passage)","exampleJa":"natural translation in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed etymology, cultural lore, cognitive/social background & usage caution in ${ln}","usWord":"","ukWord":"","ukUsDiff":"","pronTargets":[]}`;
+      const previewId=uid();
+      const applyPartial=p=>{
+        if(myLookup!==lookupSeq)return;
+        const pW=cleanStr(p.word),pCw=cleanStr(p.correctedWord);
+        const showW=(!hasNonEnglishScript(pW)&&pW)||(!hasNonEnglishScript(pCw)&&pCw)||(!isNonEn?rawClean:'');
+        if(!showW&&!cleanStr(p.meaning))return;
+        const rawCat=cleanStr(p.category),showCat=/^A[12]$/i.test(rawCat)?'B1':(VALID_CATS.has(rawCat)?rawCat:'…');
+        const showReg=(p.region==='UK'||p.region==='US_MANIAC')?p.region:'NONE';
+        state.netDictLoading=false;
+        state.netDictItem={id:previewId,word:showW||rawClean,category:showCat,region:showReg,topics:sanitizeTopics(p.topics),usWord:cleanStr(p.usWord),ukWord:cleanStr(p.ukWord),ukUsDiff:cleanStr(p.ukUsDiff),ipa:cleanStr(p.ipaUS),ipaUS:cleanStr(p.ipaUS),ipaUK:cleanStr(p.ipaUK),pronunciationTip:cleanStr(p.pronunciationTip),pronTargets:[],meaning:cleanStr(p.meaning),example:cleanStr(p.example),exampleJa:cleanStr(p.exampleJa),exampleIdioms:cleanStr(p.exampleIdioms),related:cleanStr(p.related),trivia:cleanStr(p.trivia),i18n:{},level:0,reps:0,history:[],_enriched:false,_streaming:true};
+        renderNetDictResult();
+      };
+      let row=null;
+      try{const ls=await _streamDictGemini({prompt,outerSignal:myCtrl.signal,onPartial:applyPartial});if(ls?.[0])row=ls[0];}
+      catch(e){if(myLookup!==lookupSeq)return;logApi(e.message.slice(0,50));}
+      if(myLookup!==lookupSeq)return;
       if(row){
         const cw=cleanStr(row.correctedWord);
         if(isNonEn){const enT=(!hasNonEnglishScript(cw)&&cw)||(!hasNonEnglishScript(row.word)&&cleanStr(row.word))||'';if(enT)row.word=enT;}
-        else if(cw&&!hasNonEnglishScript(cw)&&!isUnwantedRewrite(q,cw,row.category)&&normKey(cw)!==normKey(q)&&cw.split(/\s+/).length>=q.split(/\s+/).length&&cw.length>=q.length*0.72)row.word=cw;
-        else row.word=q;
+        else if(cw&&!hasNonEnglishScript(cw)&&!isUnwantedRewrite(rawClean,cw,row.category)&&normKey(cw)!==normKey(rawClean)&&cw.split(/\s+/).length>=rawClean.split(/\s+/).length&&cw.length>=rawClean.length*0.72)row.word=cw;
+        else row.word=rawClean;
         row.exampleIdioms=normGlossVal(row.exampleIdioms);row.related=normGlossVal(row.related);
         if(!row.exampleJa&&row.example)row.exampleJa=`(${row.word})`;
       }
-      if((!row||!validateAiRow(row,tl).ok)&&d.rawDefs.length){
-        try{const defT=d.rawDefs.slice(0,3).join(' / '),defEx=d.rawExamples.find(isValidEnglishExample)||`In linguistic studies, "${q}" is documented as a term carrying notable sensitivity.`;
-        const tlRes=await callGemini({task:'sensitive',preferOpenModel:true,prompt:`Neutrally translate/adapt this English dictionary entry into ${ln}. Include ${ln} meanings in parentheses for EVERY item in exampleIdioms and related. Pure JSON 1-item array:\nDef:${defT}\nTags:${d.usageTags.join(', ')}\nEx:${defEx}\n[{"meaning":"in ${ln}","exampleJa":"in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed nuance in ${ln}"}]`});
-        const tr=tlRes?.[0];if(tr?.meaning&&hasValidMeaning(tr.meaning,tl)){const sens=/\b(slur|derogatory|offensive|vulgar|pejorative|taboo|profanity|ethnic|racial|sexual)\b/i.test(d.usageTags.join(' ')+' '+defT);row={word:q,category:sens?'Slang':'C1',region:'NONE',topics:sens?['歴史・文化・宗教','ネット・SNS']:['日常・会話'],ipaUS:d.rawIpa,ipaUK:d.rawIpa,meaning:tr.meaning,example:defEx,exampleJa:tr.exampleJa||'',exampleIdioms:normGlossVal(tr.exampleIdioms),related:normGlossVal(tr.related),trivia:`${tr.trivia||''} (${d.sourceNames.join('/')})`};}}catch{}
+      if(!row||!validateAiRow(row,tl).ok){
+        const d=await dictPromise;if(myLookup!==lookupSeq)return;
+        if(d.rawDefs.length){
+          try{
+            const defT=d.rawDefs.slice(0,3).join(' / '),defEx=d.rawExamples.find(isValidEnglishExample)||`In linguistic studies, "${rawClean}" is documented as a term carrying notable sensitivity.`;
+            const tlRes=await callGemini({task:'sensitive',preferOpenModel:true,prompt:`Neutrally translate/adapt this English dictionary entry into ${ln}. Include ${ln} meanings in parentheses for EVERY item in exampleIdioms and related. Pure JSON 1-item array:\nDef:${defT}\nTags:${d.usageTags.join(', ')}\nEx:${defEx}\n[{"meaning":"in ${ln}","exampleJa":"in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed nuance in ${ln}"}]`});
+            if(myLookup!==lookupSeq)return;
+            const tr=tlRes?.[0];if(tr?.meaning&&hasValidMeaning(tr.meaning,tl)){const sens=/\b(slur|derogatory|offensive|vulgar|pejorative|taboo|profanity|ethnic|racial|sexual)\b/i.test(d.usageTags.join(' ')+' '+defT);row={word:rawClean,category:sens?'Slang':'B2',region:'NONE',topics:sens?['歴史・文化・宗教','ネット・SNS']:['日常・会話'],ipaUS:d.rawIpa,ipaUK:d.rawIpa,meaning:tr.meaning,example:defEx,exampleJa:tr.exampleJa||'',exampleIdioms:normGlossVal(tr.exampleIdioms),related:normGlossVal(tr.related),trivia:`${tr.trivia||''} (${d.sourceNames.join('/')})`};}
+          }catch{}
+        }
       }
-      if(row&&validateAiRow(row,tl).ok){const it=makeItem(row,true);if(tl!=='ja')it.i18n[tl]={meaning:it.meaning,exampleJa:it.exampleJa,exampleIdioms:it.exampleIdioms,related:it.related,trivia:it.trivia};state.netDictItem=it;}
-      else if(d.rawDefs.length)state.netDictItem=buildDictionaryFallbackItem(q,d);
-      else throw new Error('No AI / dictionary result');
-    }catch(e){if(d.rawDefs.length)state.netDictItem=buildDictionaryFallbackItem(q,d);else state.netDictError=e.message;}
-    finally{state.netDictLoading=false;renderNetDictResult();}
+      if(myLookup!==lookupSeq)return;
+      if(row&&validateAiRow(row,tl).ok){
+        const it=makeItem({...row,id:previewId},true);
+        if(tl!=='ja')it.i18n[tl]={meaning:it.meaning,exampleJa:it.exampleJa,exampleIdioms:it.exampleIdioms,related:it.related,trivia:it.trivia};
+        dictMemCache.set(cacheKey,{...it,i18n:JSON.parse(JSON.stringify(it.i18n||{}))});
+        if(dictMemCache.size>40)dictMemCache.delete(dictMemCache.keys().next().value);
+        state.netDictItem=it;
+      }else{
+        const d=await dictPromise;if(myLookup!==lookupSeq)return;
+        if(d.rawDefs.length)state.netDictItem=buildDictionaryFallbackItem(rawClean,d);
+        else throw new Error('No AI / dictionary result');
+      }
+    }catch(e){
+      if(myLookup!==lookupSeq)return;
+      const d=await dictPromise;if(myLookup!==lookupSeq)return;
+      if(d.rawDefs.length)state.netDictItem=buildDictionaryFallbackItem(rawClean,d);else state.netDictError=e.message;
+    }finally{
+      if(myLookup!==lookupSeq)return;
+      if(lookupAbortCtrl===myCtrl)lookupAbortCtrl=null;
+      state.netDictLoading=false;renderNetDictResult();
+    }
   }
   function renderNetDictResult(){
     const box=$('netDictContainer');if(!box)return;
@@ -1567,10 +1896,10 @@
     }
     const it=state.netDictItem;if(!it){box.innerHTML='';return;}
     const aw=getActiveWordForAccent(it),exists=buildFastExistingSet().has(normKey(it.word)),hasW=/slur|derogatory|offensive|vulgar|pejorative|taboo|差別|侮蔑|禁忌|俗語|注意/i.test(`${it.meaning} ${it.trivia}`);
-    const pts=extractKeyPronWords(it),isPO=state.pronPanelOpenId===it.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
+    const pts=buildPronTargetItems(it),isPO=state.pronPanelOpenId===it.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]?.text||aw;
     const isRO=state.openRegIds.has(it.id),isAO=state.openAltIds.has(it.id),isCO=state.openChatIds.has(it.id);
     const isRL=state.loadingFeatureKey===`reg_${it.id}`,isAL=state.loadingFeatureKey===`alt_${it.id}`,isCL=state.loadingFeatureKey===`chat_${it.id}`;
-    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isAO?'active-accent':''}" data-nd-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isCO?'btn-green':''}" data-nd-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button></div>${isAO&&it.sceneEx?.example?buildSceneExampleBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isCO&&state.chatMap[it.id]?.partnerLine?buildChatBoxHtml(it):''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-primary'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'■ 停止':state.pronAiBusy?'判定中…':'● 録音'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
+    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists||it._streaming?'disabled':''}>${it._streaming?'受信中…':exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isAO?'active-accent':''}" data-nd-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isCO?'btn-green':''}" data-nd-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button></div>${isAO&&it.sceneEx?.example?buildSceneExampleBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isCO&&state.chatMap[it.id]?.partnerLine?buildChatBoxHtml(it):''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t.label)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-primary'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'■ 停止':state.pronAiBusy?'判定中…':'● 録音'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
     box.querySelectorAll('[data-speak-txt]').forEach(b=>b.onclick=()=>speak(b.dataset.speakTxt,b.dataset.speakLang||null));
     box.querySelectorAll('[data-nd-pidx]').forEach(p=>p.onclick=()=>{stopPronTest(false);state.pronTargetIdx=Number(p.dataset.ndPidx);state.pronResultHtml='';renderNetDictResult();});
     const act=n=>box.querySelector(`[data-nd-action="${n}"]`);
@@ -1582,7 +1911,7 @@
     if(act('toggle-chat'))act('toggle-chat').onclick=()=>toggleChatFeature(it);
     if(state.openChatIds.has(it.id))bindChatEvents(box,it);
     if($('btnNetDictExSpeak'))$('btnNetDictExSpeak').onclick=()=>speak(it.example);
-    if(!exists)$('btnAddNetDict').onclick=()=>{const now=Date.now();it.createdAt=now;it.updatedAt=now;deck.unshift(it);saveAll();buildQueue(it.id,false);$('btnAddNetDict').textContent='追加しました';$('btnAddNetDict').disabled=true;updateSearchResultsOnly();showToast(it.word);};
+    if(!exists&&!it._streaming)$('btnAddNetDict').onclick=()=>{const now=Date.now();it.createdAt=now;it.updatedAt=now;deck.unshift(it);saveAll();buildQueue(it.id,false);$('btnAddNetDict').textContent='追加しました';$('btnAddNetDict').disabled=true;updateSearchResultsOnly();showToast(it.word);};
   }
 
   function highlightWordsSafe(text,targets){const ps=targets.map(it=>({it,w:getActiveWordForAccent(it).trim()})).filter(p=>p.w.length>=2).sort((a,b)=>b.w.length-a.w.length);if(!ps.length)return esc(text);const re=new RegExp(`(${ps.map(p=>p.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})`,'gi');return String(text||'').split(re).map((pt,i)=>i%2===1?`<mark class="hl-word" data-hl-id="${esc(ps.find(p=>p.w.toLowerCase()===pt.toLowerCase())?.it.id||'')}">${esc(pt)}</mark>`:esc(pt)).join('');}
@@ -1710,7 +2039,7 @@
   const buildSchemaRules=(ln='Japanese',lang='ja')=>`Strict Rules:
 1."word" (PROTOTYPE PRESERVATION): Keep English phrases/sentences/passages intact (including curly apostrophes like don’t, dashes like —, and accented loanwords like café/déjà vu/naïve)! NEVER shorten a valid English phrase (e.g. NEVER shorten "I suppress my discomfort." to "suppress"). Translate ONLY if input contains non-Latin script (Japanese/Chinese/Korean/Cyrillic/etc., e.g. "聴診器"->"stethoscope").
 2."correctedWord": Fill ONLY for (a) non-Latin->English translation or (b) unmistakable spelling typo / severely garbled spelling (e.g. "athiest"->"atheist"). NEVER alter intentional slang, missing apostrophes/lowercase/punctuation, or AAVE/SNS euphemisms (dont, cant, im, iam, gonna, wanna, gotta, tryna, finna, cuz, ahh, fr, yo, ya, u, ur, ngl, tbh, SYBAU, etc.), British spelling (colour, favour, etc.), accented loanwords (café, déjà vu), or game proper nouns (anemo, favonius, homa, etc.). If the input is ANY slang, texting abbreviation (e.g. ig, idt, fr, icl, ong, etc.), or casual spelling, set "category":"Slang" and leave "correctedWord":"". Keep exact spelling, commas, apostrophes, and question marks! Else "".
-3."category": "C2","C1","B2","B1","Idiom","Slang","Game/Lore","Passage" (>65 chars/2+ sentences->Passage).
+3."category": Choose the TRUE difficulty (NEVER copy a fixed example). "B1"=elementary/everyday basic (CEFR A1-B1, e.g. what are you doing, zebra, cold, welcome), "B2"=upper-intermediate, "C1"=advanced academic/nuanced, "C2"=rare/literary mastery, "Idiom"=figurative idiom/phrasal verb, "Slang"=slang/SNS/casual abbreviation/vulgar, "Game/Lore"=game/fiction proper term, "Passage" (>65 chars/2+ sentences->Passage).
 4."region": "UK" for British/Commonwealth slang/words; "NONE" for standard or mainstream US/SNS slang (NEVER label general US slang as US); "US_MANIAC" only for obscure regional US slang.
 5."topics": 1-3 overlapping genres (Venn) from ${JSON.stringify(TOPICS_LIST)}.
 6.US/UK diff: Fill "usWord","ukWord","ukUsDiff" ("🇺🇸 ○○ ⇔ 🇬🇧 ○○") if US/UK vocabulary differs (e.g. eggplant/aubergine, sidewalk/pavement); else "".
@@ -1728,7 +2057,7 @@
     if(!w||hasNonEnglishScript(w))return{ok:false,reason:'word非英語/空'};
     if(!hasValidMeaning(m,lang)||/自動生成スキップ|Quota exceeded|HTTP \d{3}|^(?:error|api error):/i.test(m))return{ok:false,reason:'meaning不備'};
     if(!isValidEnglishExample(ex))return{ok:false,reason:'example非英語/短すぎ'};
-    if(!VALID_CATS.has(r.category))r.category='B2';
+    if(/^A[12]$/i.test(cleanStr(r.category)))r.category='B1';if(!VALID_CATS.has(r.category))r.category='B2';
     return{ok:true,reason:''};
   };
   function applyRowToItem(t,r,ld=false,lang=getTargetLang(),opts={}){
