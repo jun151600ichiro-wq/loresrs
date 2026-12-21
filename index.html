@@ -922,47 +922,131 @@
   function clearPronTimers(){if(pronTimer){clearTimeout(pronTimer);pronTimer=null;}if(pronStartDelayTimer){clearTimeout(pronStartDelayTimer);pronStartDelayTimer=null;}}
   function detachRecognition(rec){if(!rec)return;rec.onstart=null;rec.onspeechend=null;rec.onresult=null;rec.onerror=null;rec.onend=null;}
   function updatePronStatusDom(cardId){const el=document.querySelector(`[data-card-id="${cardId}"] [data-pron-result]`);if(el)el.innerHTML=state.pronResultHtml;}
+  const isSafariIos=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let activeMediaRec=null,activeMicStream=null,aiMicTimer=null,aiMicCancelled=false;
+  const refreshPronView=()=>{if(state.mode==='search'&&$('netDictContainer'))renderNetDictResult();else render();};
+  function buildPronHtml(targetText,bt,score,tip=''){
+    const h=new Set(String(bt||'').toLowerCase().replace(/[^a-z0-9\s']/g,'').split(/\s+/).filter(Boolean));
+    const fb=String(targetText||'').split(/\s+/).filter(Boolean).map(w=>{const cw=w.toLowerCase().replace(/[^a-z0-9']/g,'');return `<span class="${h.has(cw)||Array.from(h).some(x=>similarity(cw,x)>=80)?'word-ok':'word-miss'}">${esc(w)}</span>`;}).join(' ');
+    const sc=Math.max(0,Math.min(100,Math.round(score)));
+    return `<div><strong style="color:${sc>=85?'var(--green)':sc>=60?'var(--amber)':'var(--red)'};">${sc>=85?'Excellent':sc>=60?'Good':'Retry'} ${sc}%</strong> <span style="font-size:0.78rem;color:var(--muted);">"${esc(bt)}"</span></div><div style="margin-top:4px;">${fb}</div>${tip?`<div style="margin-top:5px;font-size:0.78rem;color:var(--text-2);">💡 ${esc(tip)}</div>`:''}`;
+  }
+  function stopAiMic(cancel=true){
+    if(aiMicTimer){clearTimeout(aiMicTimer);aiMicTimer=null;}
+    if(cancel)aiMicCancelled=true;
+    const mr=activeMediaRec;if(mr){try{if(mr.state!=='inactive')mr.stop();}catch{}}
+    if(cancel){activeMediaRec=null;if(activeMicStream){try{activeMicStream.getTracks().forEach(t=>t.stop());}catch{}activeMicStream=null;}state.pronAiRecording=false;}
+  }
   function stopPronTest(useStop=false){
+    stopAiMic(true);
     pronSessionId++;clearPronTimers();const rec=activeRecognition;activeRecognition=null;
     if(rec){detachRecognition(rec);lastPronEndAt=Date.now();try{if(useStop)rec.stop();else rec.abort();}catch{}}
     state.pronListening=false;
   }
   function startPronTest(targetText,cardId){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:var(--red);">SpeechRecognition unsupported</span>';render();return;}
-    if(state.pronListening){stopPronTest(true);render();return;}
+    if(!SR){state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:var(--red);">SpeechRecognition非対応（隣の「✨ AI発音判定」を使用してください）</span>';refreshPronView();return;}
+    if(state.pronListening){stopPronTest(true);refreshPronView();return;}
     stopPronTest(false);if('speechSynthesis'in window)try{window.speechSynthesis.cancel();}catch{}
-    const myId=++pronSessionId;state.pronListening=true;state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:#a5b4fc;">マイク準備中…</span>';render();
-    const waitMs=Math.max(0,260-(Date.now()-lastPronEndAt));
+    const myId=++pronSessionId;state.pronListening=true;state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:#a5b4fc;">マイク準備中…</span>';refreshPronView();
+    const waitMs=isSafariIos?0:Math.max(0,260-(Date.now()-lastPronEndAt));
     const launch=()=>{
       if(myId!==pronSessionId)return;
-      let rec;try{rec=new SR();}catch(e){state.pronListening=false;state.pronResultHtml=`<span style="color:var(--red);">${esc(e.message)}</span>`;render();return;}
-      rec.lang=settings.accent;rec.interimResults=false;rec.continuous=false;rec.maxAlternatives=5;
-      activeRecognition=rec;let gotResult=false;
-      const finish=()=>{if(myId!==pronSessionId)return;clearPronTimers();detachRecognition(rec);if(activeRecognition===rec)activeRecognition=null;lastPronEndAt=Date.now();if(state.pronListening){state.pronListening=false;render();}};
-      pronTimer=setTimeout(()=>{if(myId!==pronSessionId)return;try{rec.stop();}catch{}if(!gotResult)state.pronResultHtml='<span style="color:var(--amber);">無音または応答タイムアウト（もう一度押して再試行）</span>';finish();},12000);
+      let rec;try{rec=new SR();}catch(e){state.pronListening=false;state.pronResultHtml=`<span style="color:var(--red);">${esc(e.message)}</span>`;refreshPronView();return;}
+      rec.lang=settings.accent;rec.interimResults=isSafariIos;rec.continuous=false;rec.maxAlternatives=5;
+      activeRecognition=rec;let gotResult=false,lastInterim='';
+      const finishWith=(bt,best)=>{gotResult=true;clearPronTimers();state.pronResultHtml=buildPronHtml(targetText,bt,best);detachRecognition(rec);if(activeRecognition===rec)activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;try{rec.stop();}catch{}refreshPronView();};
+      const finish=()=>{
+        if(myId!==pronSessionId)return;
+        if(!gotResult&&lastInterim){finishWith(lastInterim,similarity(targetText,lastInterim));return;}
+        clearPronTimers();detachRecognition(rec);if(activeRecognition===rec)activeRecognition=null;lastPronEndAt=Date.now();
+        if(state.pronListening){state.pronListening=false;refreshPronView();}
+      };
+      pronTimer=setTimeout(()=>{if(myId!==pronSessionId)return;try{rec.stop();}catch{}if(!gotResult&&lastInterim){finishWith(lastInterim,similarity(targetText,lastInterim));return;}if(!gotResult)state.pronResultHtml=`<span style="color:var(--amber);">無音または応答タイムアウト${isSafariIos?'（Safariで2回目が反応しない時は「✨ AI発音判定」が確実です）':'（もう一度押して再試行）'}</span>`;finish();},isSafariIos?8000:12000);
       rec.onstart=()=>{if(myId!==pronSessionId)return;state.pronResultHtml='<span style="color:#a5b4fc;">Listening…（話してください）</span>';updatePronStatusDom(cardId);};
-      rec.onspeechend=()=>{if(myId!==pronSessionId)return;state.pronResultHtml='<span style="color:var(--cyan);">判定中…</span>';updatePronStatusDom(cardId);try{rec.stop();}catch{}};
+      rec.onspeechend=()=>{if(myId!==pronSessionId)return;state.pronResultHtml='<span style="color:var(--cyan);">判定中…</span>';updatePronStatusDom(cardId);if(!isSafariIos)try{rec.stop();}catch{}};
       rec.onresult=ev=>{
-        if(myId!==pronSessionId)return;gotResult=true;clearPronTimers();
-        let best=-1,bt='';const alts=ev.results?.[0]||[];
-        for(let i=0;i<alts.length;i++){const t=alts[i].transcript,sc=similarity(targetText,t);if(sc>best){best=sc;bt=t;}}
-        const h=new Set(bt.toLowerCase().replace(/[^a-z0-9\s']/g,'').split(/\s+/));
-        const fb=targetText.split(/\s+/).filter(Boolean).map(w=>{const cw=w.toLowerCase().replace(/[^a-z0-9']/g,'');return `<span class="${h.has(cw)||Array.from(h).some(x=>similarity(cw,x)>=80)?'word-ok':'word-miss'}">${esc(w)}</span>`;}).join(' ');
-        state.pronResultHtml=`<div><strong style="color:${best>=85?'var(--green)':best>=60?'var(--amber)':'var(--red)'};">${best>=85?'Excellent':best>=60?'Good':'Retry'} ${best}%</strong> <span style="font-size:0.78rem;color:var(--muted);">"${esc(bt)}"</span></div><div style="margin-top:4px;">${fb}</div>`;
-        detachRecognition(rec);activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;try{rec.stop();}catch{}render();
+        if(myId!==pronSessionId)return;
+        const last=ev.results?.[ev.results.length-1];if(!last)return;
+        if(isSafariIos&&!last.isFinal){const t=last[0]?.transcript||'';if(t){lastInterim=t;state.pronResultHtml=`<span style="color:#a5b4fc;">${esc(t)}…</span>`;updatePronStatusDom(cardId);}return;}
+        let best=-1,bt='';
+        for(let i=0;i<last.length;i++){const t=last[i].transcript,sc=similarity(targetText,t);if(sc>best){best=sc;bt=t;}}
+        finishWith(bt,best);
       };
       rec.onerror=err=>{
-        if(myId!==pronSessionId)return;if(gotResult||err.error==='aborted'){finish();return;}clearPronTimers();
-        const msg=err.error==='no-speech'?'音声が検出されませんでした（もう一度押してください）':err.error==='not-allowed'?'マイク許可が必要です（ブラウザ設定を確認）':err.error==='audio-capture'?'マイクを取得できませんでした（他タブ/アプリを確認）':err.error;
+        if(myId!==pronSessionId)return;if(gotResult||err.error==='aborted'){finish();return;}
+        if(lastInterim){finishWith(lastInterim,similarity(targetText,lastInterim));return;}
+        clearPronTimers();
+        const msg=err.error==='no-speech'?`音声が検出されませんでした${isSafariIos?'（「✨ AI発音判定」をお試しください）':'（もう一度押してください）'}`:err.error==='not-allowed'?'マイク許可が必要です（Safari設定を確認）':err.error==='audio-capture'?'マイクを取得できませんでした（他タブ/アプリを確認）':err.error;
         state.pronResultHtml=`<span style="color:${err.error==='no-speech'?'var(--amber)':'var(--red)'};">${esc(msg)}</span>`;
-        detachRecognition(rec);activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;try{rec.abort();}catch{}render();
+        detachRecognition(rec);activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;try{rec.abort();}catch{}refreshPronView();
       };
-      rec.onend=()=>{if(myId!==pronSessionId)return;if(!gotResult&&state.pronListening)state.pronResultHtml='<span style="color:var(--amber);">録音が終了しました（もう一度押して再試行）</span>';finish();};
-      try{rec.start();}catch(e){clearPronTimers();detachRecognition(rec);activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;state.pronResultHtml=`<span style="color:var(--red);">開始失敗: ${esc(e.message)}（数秒後にもう一度押してください）</span>`;render();}
+      rec.onend=()=>{if(myId!==pronSessionId)return;if(!gotResult&&lastInterim){finishWith(lastInterim,similarity(targetText,lastInterim));return;}if(!gotResult&&state.pronListening)state.pronResultHtml=`<span style="color:var(--amber);">録音が終了しました${isSafariIos?'（2回目が効かない時は「✨ AI発音判定」が確実です）':'（もう一度押して再試行）'}</span>`;finish();};
+      try{rec.start();}catch(e){clearPronTimers();detachRecognition(rec);activeRecognition=null;lastPronEndAt=Date.now();state.pronListening=false;state.pronResultHtml=`<span style="color:var(--red);">開始失敗: ${esc(e.message)}</span>`;refreshPronView();}
     };
     if(waitMs>0)pronStartDelayTimer=setTimeout(launch,waitMs);else launch();
   }
+  async function startAiPronTest(targetText,cardId){
+    if(state.pronAiRecording){stopAiMic(false);return;}
+    if(state.pronAiBusy)return;
+    const keys=getApiKeys();if(!keys.length)return openModal('modalSettings');
+    if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:var(--red);">このブラウザは録音機能に非対応です</span>';return refreshPronView();}
+    stopPronTest(false);if('speechSynthesis'in window)try{window.speechSynthesis.cancel();}catch{}
+    aiMicCancelled=false;state.pronResultCardId=cardId;state.pronResultHtml='<span style="color:#a5b4fc;">マイク準備中…</span>';refreshPronView();
+    let stream;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+    catch(e){state.pronResultHtml=`<span style="color:var(--red);">マイク許可エラー: ${esc(e.message)}</span>`;return refreshPronView();}
+    if(aiMicCancelled||state.pronResultCardId!==cardId){try{stream.getTracks().forEach(t=>t.stop());}catch{}return;}
+    let mime='';for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg']){try{if(MediaRecorder.isTypeSupported(m)){mime=m;break;}}catch{}}
+    let mr;try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}catch(e){try{stream.getTracks().forEach(t=>t.stop());}catch{}state.pronResultHtml=`<span style="color:var(--red);">録音開始失敗: ${esc(e.message)}</span>`;return refreshPronView();}
+    activeMediaRec=mr;activeMicStream=stream;const chunks=[];
+    mr.ondataavailable=ev=>{if(ev.data&&ev.data.size>0)chunks.push(ev.data);};
+    mr.onstop=async()=>{
+      if(aiMicTimer){clearTimeout(aiMicTimer);aiMicTimer=null;}
+      try{stream.getTracks().forEach(t=>t.stop());}catch{}
+      activeMediaRec=null;activeMicStream=null;state.pronAiRecording=false;
+      if(aiMicCancelled)return;
+      const sendMime=(chunks[0]?.type||mr.mimeType||mime||'audio/mp4').split(';')[0];
+      const blob=new Blob(chunks,{type:sendMime});
+      if(blob.size<200){state.pronResultHtml='<span style="color:var(--amber);">録音データが空でした（もう一度押して話してください）</span>';return refreshPronView();}
+      state.pronAiBusy=true;state.pronResultHtml='<span style="color:var(--cyan);">AIが音声を聴いて判定中…</span>';refreshPronView();
+      try{
+        const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||'').split(',')[1]||'');fr.onerror=()=>rej(new Error('音声変換失敗'));fr.readAsDataURL(blob);});
+        const models=['gemini-3.1-flash-lite','gemini-3.5-flash-lite'];
+        const prompt=`English pronunciation coach. The learner tried to say: "${targetText}" (accent: ${settings.accent==='en-GB'?'UK':'US'}). Listen carefully to the attached audio. Write "tip" in ${getLangName()}. Pure JSON object ONLY: {"transcript":"what you heard in English","score":85,"tip":"1-2 short concrete pronunciation tips in ${getLangName()}"}`;
+        let parsed=null,lastErr=null;
+        for(let ki=0;ki<keys.length&&!parsed;ki++){
+          for(const model of models){
+            try{
+              const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+              const r=await fetchWithTimeout(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':keys[ki]},body:JSON.stringify({contents:[{parts:[{text:prompt},{inlineData:{mimeType:sendMime,data:b64}}]}],generationConfig:{maxOutputTokens:512}})},25000);
+              const d=await r.json().catch(()=>({}));
+              if(!r.ok)throw new Error(d?.error?.message||`HTTP ${r.status}`);
+              const txt=(d?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('\n').trim();
+              if(!txt)throw new Error('EMPTY_TEXT');
+              const arr=extractJsonArrayResilient(txt);parsed=Array.isArray(arr)?arr[0]:arr;
+              if(parsed&&(parsed.transcript!==undefined||parsed.score!==undefined)){lastUsedModel=model;lastUsedTask='pron';updateLastModelInfo();break;}
+            }catch(e){lastErr=e;}
+          }
+        }
+        if(!parsed)throw lastErr||new Error('AI判定に失敗しました');
+        const tr=cleanStr(parsed.transcript||''),sc=Number.isFinite(Number(parsed.score))?Number(parsed.score):similarity(targetText,tr);
+        state.pronResultHtml=buildPronHtml(targetText,tr,sc,cleanStr(parsed.tip||''));
+      }catch(e){state.pronResultHtml=`<span style="color:var(--red);">${esc(e.message)}</span>`;}
+      finally{state.pronAiBusy=false;refreshPronView();}
+    };
+    try{
+      mr.start();state.pronAiRecording=true;
+      state.pronResultHtml='<span style="color:#fecaca;">● 録音中…（話し終わったら「⏹ 停止して判定」／最大6秒）</span>';
+      refreshPronView();
+      aiMicTimer=setTimeout(()=>{if(activeMediaRec===mr&&mr.state!=='inactive')stopAiMic(false);},6000);
+    }catch(e){stopAiMic(true);state.pronResultHtml=`<span style="color:var(--red);">録音エラー: ${esc(e.message)}</span>`;refreshPronView();}
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?.('[data-ai-pron-target]');if(!b)return;
+    const cid=b.closest('[data-card-id]')?.dataset.cardId||state.pronResultCardId||'';
+    startAiPronTest(b.dataset.aiPronTarget,cid);
+  });
 
   async function translateCardToLang(item,lang=getTargetLang(),silent=false){
     const key=`${item.id}_${lang}`;if(!item||!getApiKeys().length){if(!silent)openModal('modalSettings');return false;}
@@ -1149,7 +1233,7 @@
       ${isAO&&item.sceneEx?.example?buildSceneExampleBoxHtml(item):''}
       ${isRO&&item.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(item.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(item.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(item.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.slangJa)}</div></div>${item.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(item.registerLevels.tpoNote)}</div>`:''}</div>`:''}
       ${isCO&&state.chatMap[item.id]?.partnerLine?buildChatBoxHtml(item):''}
-      ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
+      ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-purple'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'⏹ 停止して判定':state.pronAiBusy?'判定中…':'✨ AI発音判定'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
       ${item.example?`<div class="example-box"><div class="example-en">${linkifyExampleWords(item.example)}</div><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}">${ICO.vol} 例文を聴く</button></div>`:'<div class="sub-block" style="color:var(--muted);margin-bottom:14px;">—</div>'}
       ${!isRev?(isFeed?'<button class="btn btn-white" style="width:100%;padding:10px;" data-action="reveal">意味・解説を見る</button>':'<div class="reveal-actions"><button class="btn btn-white" style="width:100%;padding:12px;font-size:0.9rem;" data-action="reveal">意味・解説を見る</button><div class="reveal-sub-nav"><button class="btn btn-sm" data-action="prev">← 前へ</button><button class="btn btn-sm" data-action="next">次へ →</button></div></div>'):`
         <div class="answer-area">
@@ -1301,7 +1385,7 @@
     const pts=extractKeyPronWords(it),isPO=state.pronPanelOpenId===it.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
     const isRO=state.openRegIds.has(it.id),isAO=state.openAltIds.has(it.id),isCO=state.openChatIds.has(it.id);
     const isRL=state.loadingFeatureKey===`reg_${it.id}`,isAL=state.loadingFeatureKey===`alt_${it.id}`,isCL=state.loadingFeatureKey===`chat_${it.id}`;
-    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isAO?'active-accent':''}" data-nd-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isCO?'btn-green':''}" data-nd-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button></div>${isAO&&it.sceneEx?.example?buildSceneExampleBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isCO&&state.chatMap[it.id]?.partnerLine?buildChatBoxHtml(it):''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
+    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isAO?'active-accent':''}" data-nd-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isCO?'btn-green':''}" data-nd-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button></div>${isAO&&it.sceneEx?.example?buildSceneExampleBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isCO&&state.chatMap[it.id]?.partnerLine?buildChatBoxHtml(it):''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm ${state.pronAiRecording?'btn-mic-active':'btn-purple'}" data-ai-pron-target="${esc(aPT)}" ${state.pronAiBusy?'disabled':''}>${state.pronAiRecording?'⏹ 停止して判定':state.pronAiBusy?'判定中…':'✨ AI発音判定'}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
     box.querySelectorAll('[data-speak-txt]').forEach(b=>b.onclick=()=>speak(b.dataset.speakTxt,b.dataset.speakLang||null));
     box.querySelectorAll('[data-nd-pidx]').forEach(p=>p.onclick=()=>{stopPronTest(false);state.pronTargetIdx=Number(p.dataset.ndPidx);state.pronResultHtml='';renderNetDictResult();});
     const act=n=>box.querySelector(`[data-nd-action="${n}"]`);
