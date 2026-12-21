@@ -224,6 +224,10 @@
   .chk-line input{width:16px;height:16px;accent-color:var(--primary);flex-shrink:0;}
   .toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;pointer-events:none;z-index:200;background:#f4f4f5;color:#09090b;font-size:0.8rem;font-weight:600;padding:8px 16px;border-radius:999px;box-shadow:0 12px 28px rgba(0,0,0,0.5);transition:0.2s;max-width:calc(100vw - 32px);text-align:center;}
   .toast.show{opacity:1;transform:translate(-50%,0);}
+  .tap-word{cursor:pointer;border-radius:3px;transition:background 0.12s,color 0.12s;}
+  .tap-word:hover,.tap-word:active{background:rgba(99,102,241,0.28);color:#fff;}
+  .tap-phrase{cursor:pointer;color:#e0e7ff;font-weight:600;border-bottom:1px dotted rgba(129,140,248,0.65);border-radius:3px;padding:0 1px;transition:background 0.12s,color 0.12s;}
+  .tap-phrase:hover,.tap-phrase:active{background:rgba(129,140,248,0.28);color:#fff;border-bottom-color:transparent;}
   .empty-state{text-align:center;padding:44px 16px;color:var(--muted);}
   .empty-state h3{color:var(--text);font-size:1.05rem;margin-bottom:6px;}
   .kbd{display:inline-block;padding:1px 5px;border-radius:4px;background:var(--surface-2);border:1px solid var(--border-strong);font-family:ui-monospace,monospace;font-size:0.68rem;color:var(--muted);}
@@ -541,11 +545,14 @@
   const looseNormKey=s=>normKey(s).replace(/[.,!?'"()\-:;]/g,'').replace(/^(a|an|the|to)\s+/i,'');
   const uid=()=>'w_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
   const hasJapanese=s=>/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(String(s||''));
-  const hasNonEnglishScript=s=>/[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F\u0900-\u097F\u0590-\u05FF\u0370-\u03FF]/.test(String(s||''));
+  const hasNonEnglishScript=s=>/[\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F\u0900-\u097F\u0590-\u05FF\u0370-\u03FF\uFF00-\uFFEF]/.test(String(s||''));
   const cleanStr=s=>String(s||'').replace(/[\u200B-\u200D\uFEFF\uFFFD]/g,'').replace(/\s+/g,' ').trim();
   const parseIdx=v=>(v===undefined||v===null||v===''||typeof v==='boolean')?NaN:Number(v);
   const normGlossVal=v=>{if(Array.isArray(v))return cleanStr(v.map(x=>typeof x==='object'&&x?Object.entries(x).map(([k,val])=>`${k}（${val}）`).join(' / '):String(x||'')).filter(Boolean).join(' / '));if(v&&typeof v==='object')return cleanStr(Object.entries(v).map(([k,val])=>`${k}（${val}）`).join(' / '));return cleanStr(v);};
   const resolveLiveCard=it=>(it&&deck.find(x=>x.id===it.id))||it;
+  const normalizeFullwidthPunct=s=>String(s||'').replace(/\u3000/g,' ').replace(/[\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF5E]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0));
+  const isAcronymExpansion=(orig,cor)=>{const ow=cleanStr(orig).toLowerCase().replace(/[.,!?;:"'’()]/g,'').split(/\s+/).filter(Boolean),cw=cleanStr(cor).toLowerCase().replace(/[.,!?;:"'’()]/g,'').split(/\s+/).filter(Boolean);if(!ow.length||cw.length<=ow.length)return false;const unc=cw.filter(w=>!ow.includes(w));if(unc.length<2)return false;const init=unc.map(w=>w[0]).join('');for(const tok of ow){if(!cw.includes(tok)&&/^[a-z]{2,5}$/.test(tok)){let p=0;for(const ch of init){if(ch===tok[p])p++;if(p===tok.length)return true;}}}return false;};
+  const isUnwantedRewrite=(orig,cor,cat='')=>{const o=cleanStr(orig),c=cleanStr(cor);if(!o||!c)return true;if(cat==='Slang'&&!hasNonEnglishScript(o))return true;const stripP=s=>s.toLowerCase().replace(/['’`.,!?;:"()\-—…\s]/g,'');if(stripP(o)===stripP(c))return true;if(!hasNonEnglishScript(o)&&isAcronymExpansion(o,c))return true;return false;};
   const isRefusalText=s=>/as an ai\b|i cannot (fulfill|generate|provide|assist|create)|i'?m sorry,?\s*(but\s*)?i (can'?t|cannot|am unable)|unable to (fulfill|generate|comply)|例文.*(控え|生成でき)|回答できません|提供できません/i.test(String(s||''));
   const isFeedLayoutActive=()=>settings.layoutMode==='feed'||(settings.layoutMode==='auto'&&window.innerWidth<=720);
   const getTargetLang=()=>settings.uiLang||'ja';
@@ -556,6 +563,10 @@
   const getCreatedTs=it=>(typeof it?.createdAt==='number'&&it.createdAt>0)?it.createdAt:getCreatedTsFromId(it?.id);
   const pickCreated=(a,b)=>(a>0&&b>0)?Math.min(a,b):(a||b||0);
   const hasAnyLangMeaning=(meaning,i18n)=>{const t=cleanStr(meaning);if(t&&t.length>=2&&!/自動生成スキップ|Quota exceeded|HTTP \d{3}/i.test(t)&&(hasJapanese(t)||Object.values(LANG_META_AI).some(x=>x.re.test(t))))return true;if(i18n&&typeof i18n==='object'){for(const v of Object.values(i18n)){const m=cleanStr(v?.meaning);if(m&&m.length>=2)return true;}}return false;};
+  const extractCleanEnglishHeadword=r=>{for(const raw of [r?.correctedWord,r?.word]){let s=cleanStr(raw);if(!s)continue;if(hasNonEnglishScript(s))s=cleanStr(s.replace(/\s*[\(（][^()（）]*[\)）]\s*/g,' '));if(s&&!hasNonEnglishScript(s)&&/[A-Za-z]/.test(s))return s;}return '';};
+  function linkifyExampleWords(text){return String(text||'').split(/([A-Za-zÀ-ÿ]+(?:['’\-][A-Za-zÀ-ÿ]+)*)/g).map((pt,i)=>{if(i%2!==1)return esc(pt);const q=pt.replace(/^['’\-]+|['’\-]+$/g,'').trim();if(q.length<2)return esc(pt);return `<span class="tap-word" data-tap-q="${esc(q)}">${esc(pt)}</span>`;}).join('');}
+  function linkifyGlossText(text){const raw=String(text||'');if(!raw)return '';return raw.split(/(\s*(?:\/|\n|;|、)\s*|\s*,\s*(?![^（(]*[）)]))/g).map((seg,idx)=>{if(idx%2===1)return esc(seg);const m=seg.match(/^(\s*)([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'’\-~]*(?:\s+(?:~|[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'’\-~]*))*)(.*)$/s);if(!m)return linkifyExampleWords(seg);const lead=m[1],phrase=m[2].trim(),rest=m[3],cleanQ=phrase.replace(/\s*~\s*/g,' ').replace(/\s+/g,' ').trim();if(cleanQ.length<2)return esc(seg);return `${esc(lead)}<span class="tap-phrase" data-tap-q="${esc(cleanQ)}" data-tap-auto="1" title="検索: ${esc(cleanQ)}">${esc(phrase)}</span>${linkifyExampleWords(rest)}`;}).join('');}
+  function jumpToSearchQuery(q,autoAi=false){const c=cleanStr(q);if(!c)return;state.searchQuery=c;state.netDictItem=null;state.netDictError='';recordSearchHistory(c);switchMode('search');const inp=$('globalSearchInput');if(inp)inp.value=c;$('btnClearSearch')?.classList.remove('hidden');updateSearchResultsOnly();const qn=normKey(c),hasLocal=deck.some(i=>normKey(i.word)===qn||normKey(i.word).includes(qn)||normKey(i.ukWord)===qn||normKey(i.usWord)===qn);if(autoAi&&!hasLocal&&getApiKeys().length){inp?.blur();lookupWordOnlineAndAi(c);}}
   const isLangValidGloss=(txt,lang)=>{const s=cleanStr(txt);if(!s)return false;if(lang==='ja')return hasJapanese(s);if(lang==='en')return /[a-zA-Z]{2,}/.test(s)&&/[(:—\-]/.test(s);const re=LANG_META_AI[lang]?.re;return re?re.test(s):s.length>=2;};
   const getCardView=item=>{const l=getTargetLang(),c=item.i18n?.[l];if(c?.meaning)return{meaning:c.meaning,exampleJa:c.exampleJa||'',exampleIdioms:c.exampleIdioms||'',related:c.related||'',trivia:c.trivia||'',needsLang:false};if(l==='ja')return{meaning:item.meaning,exampleJa:item.exampleJa,exampleIdioms:item.exampleIdioms,related:item.related,trivia:item.trivia,needsLang:!hasJapanese(item.meaning||'')&&Boolean(item.meaning)};return{meaning:item.meaning,exampleJa:item.exampleJa,exampleIdioms:item.exampleIdioms,related:item.related,trivia:item.trivia,needsLang:true};};
   const showToast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);};
@@ -745,8 +756,10 @@
     if(!silent){
       const ni=deck.filter(hasMissingIdiomGloss).length,nr=deck.filter(hasMissingRelatedGloss).length;
       renderPatrolReport();buildQueue(state.queue[state.currentIndex]?.id||null,true);render();
+      const nj=deck.filter(i=>hasNonEnglishScript(i.word)).length;
+      if(nj)logPatrol(`検査検知: 非英語見出し ${nj}件（AI巡回修復スタートで英語変換＆補完されます）`);
       if(ni||nr)logPatrol(`検査検知: イディオム和訳抜け ${ni}件 / 関連表現の和訳抜け ${nr}件（軽量修復で高速補完可能）`);
-      showToast(tot?`Healed (${tot})`:(ni||nr?`和訳抜け: イディオム${ni} / 関連${nr}`:'OK'));
+      showToast(tot?`Healed (${tot})`:(nj?`非英語見出し ${nj}件`:(ni||nr?`和訳抜け: イディオム${ni} / 関連${nr}`:'OK')));
     }return tot;
   }
   function analyzeDeckHealth(){
@@ -1003,12 +1016,12 @@
       ${isRO&&item.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(item.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(item.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(item.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.slangJa)}</div></div>${item.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(item.registerLevels.tpoNote)}</div>`:''}</div>`:''}
       ${isEO&&item.etymology?`<div class="feature-box"><div class="feature-title" style="color:var(--purple);">語源 (${esc(item.etymology.target||aw)})</div><div class="etym-parts">${(item.etymology.parts||[]).map((p,i)=>`${i>0?'<span style="color:var(--muted);">+</span>':''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}</div><div style="font-size:0.82rem;color:var(--text-2);">${esc(item.etymology.story)}</div></div>`:''}
       ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
-      ${item.example?`<div class="example-box"><div class="example-en">${esc(item.example)}</div><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}">${ICO.vol} 例文を聴く</button></div>`:'<div class="sub-block" style="color:var(--muted);margin-bottom:14px;">—</div>'}
+      ${item.example?`<div class="example-box"><div class="example-en">${linkifyExampleWords(item.example)}</div><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}">${ICO.vol} 例文を聴く</button></div>`:'<div class="sub-block" style="color:var(--muted);margin-bottom:14px;">—</div>'}
       ${!isRev?(isFeed?'<button class="btn btn-white" style="width:100%;padding:10px;" data-action="reveal">意味・解説を見る</button>':'<div class="reveal-actions"><button class="btn btn-white" style="width:100%;padding:12px;font-size:0.9rem;" data-action="reveal">意味・解説を見る</button><div class="reveal-sub-nav"><button class="btn btn-sm" data-action="prev">← 前へ</button><button class="btn btn-sm" data-action="next">次へ →</button></div></div>'):`
         <div class="answer-area">
           ${v.needsLang?`<button class="btn btn-xs btn-accent" data-action="tr-lang" style="margin-bottom:10px;">🌐 ${trBusy?'…':(LANG_META_AI[tl]?.btn||tl)}</button>`:''}
           <div class="meaning-main">${esc(v.meaning||'—')}</div>
-          <div class="sub-grid">${v.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(v.exampleJa)}</div>`:''}${v.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${esc(v.exampleIdioms)}</div>`:''}${v.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${esc(v.related)}</div>`:''}${v.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(v.trivia)}</div>`:''}</div>
+          <div class="sub-grid">${v.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(v.exampleJa)}</div>`:''}${v.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(v.exampleIdioms)}</div>`:''}${v.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(v.related)}</div>`:''}${v.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(v.trivia)}</div>`:''}</div>
           <div class="srs-grid"><button class="srs-btn srs-again" data-rate="again">Again<small>10分後</small></button><button class="srs-btn srs-hard" data-rate="hard">Hard<small>1日後</small></button><button class="srs-btn srs-good" data-rate="good">Good<small>${nextG}日後</small></button><button class="srs-btn srs-easy" data-rate="easy">Easy<small>${nextE}日後</small></button></div>
           ${isFeed?'<button class="btn btn-xs btn-ghost" style="width:100%;margin-top:10px;" data-action="hide">閉じる</button>':'<div class="card-nav-row"><button class="btn btn-xs btn-ghost" data-action="prev">← 前へ</button><button class="btn btn-xs btn-ghost" id="btnHideAnswer" data-action="hide">隠す</button><button class="btn btn-xs btn-ghost" data-action="next">スキップ →</button></div>'}
         </div>`}
@@ -1113,7 +1126,7 @@
   }
   async function lookupWordOnlineAndAi(q){
     state.lastLookupQuery=q;state.netDictLoading=true;state.netDictItem=null;state.netDictError='';renderNetDictResult();
-    const isNonEn=hasNonEnglishScript(q),tl=getTargetLang(),ln=getLangName(tl),d=isNonEn?{webInfo:'',rawDefs:[],rawExamples:[],rawIpa:'',usageTags:[],sourceNames:[]}:await fetchMultiDictionaryData(q);
+    q=cleanStr(normalizeFullwidthPunct(q));const isNonEn=hasNonEnglishScript(q),tl=getTargetLang(),ln=getLangName(tl),d=isNonEn?{webInfo:'',rawDefs:[],rawExamples:[],rawIpa:'',usageTags:[],sourceNames:[]}:await fetchMultiDictionaryData(q);
     try{
       if(!getApiKeys().length){if(d.rawDefs.length){state.netDictItem=buildDictionaryFallbackItem(q,d);return;}openModal('modalSettings');throw new Error('API key not set');}
       const idmSample=tl==='ja'?'fall for（引っかかる）/ stir the pot（波風を立てる）':`idiom1 (meaning in ${ln}) / idiom2 (meaning in ${ln})`;
@@ -1123,7 +1136,7 @@
       if(row){
         const cw=cleanStr(row.correctedWord);
         if(isNonEn){const enT=(!hasNonEnglishScript(cw)&&cw)||(!hasNonEnglishScript(row.word)&&cleanStr(row.word))||'';if(enT)row.word=enT;}
-        else if(cw&&!hasNonEnglishScript(cw)&&normKey(cw)!==normKey(q)&&cw.split(/\s+/).length>=q.split(/\s+/).length&&cw.length>=q.length*0.72)row.word=cw;
+        else if(cw&&!hasNonEnglishScript(cw)&&!isUnwantedRewrite(q,cw,row.category)&&normKey(cw)!==normKey(q)&&cw.split(/\s+/).length>=q.split(/\s+/).length&&cw.length>=q.length*0.72)row.word=cw;
         else row.word=q;
         row.exampleIdioms=normGlossVal(row.exampleIdioms);row.related=normGlossVal(row.related);
         if(!row.exampleJa&&row.example)row.exampleJa=`(${row.word})`;
@@ -1152,7 +1165,7 @@
     const pts=extractKeyPronWords(it),isPO=state.pronPanelOpenId===it.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
     const isRO=state.openRegIds.has(it.id),isEO=state.openEtymIds.has(it.id),isNO=state.openNuanceIds.has(it.id);
     const isRL=state.loadingFeatureKey===`reg_${it.id}`,isEL=state.loadingFeatureKey===`etym_${it.id}`,isNL=state.loadingFeatureKey===`nuance_${it.id}`;
-    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isNO?'active-accent':''}" data-nd-action="toggle-nuance">${ICO.spark} ${isNL?'分析中…':'類義語・詳解'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isEO?'btn-purple':''}" data-nd-action="toggle-etym">${ICO.dna} ${isEL?'分解中…':'語源'}</button></div>${isNO&&it.nuanceDetail?buildNuanceBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isEO&&it.etymology?`<div class="feature-box"><div class="feature-title" style="color:var(--purple);">語源 (${esc(it.etymology.target||aw)})</div><div class="etym-parts">${(it.etymology.parts||[]).map((p,i)=>`${i>0?'<span style="color:var(--muted);">+</span>':''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}</div><div style="font-size:0.82rem;color:var(--text-2);">${esc(it.etymology.story)}</div></div>`:''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${esc(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${esc(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${esc(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
+    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isNO?'active-accent':''}" data-nd-action="toggle-nuance">${ICO.spark} ${isNL?'分析中…':'類義語・詳解'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isEO?'btn-purple':''}" data-nd-action="toggle-etym">${ICO.dna} ${isEL?'分解中…':'語源'}</button></div>${isNO&&it.nuanceDetail?buildNuanceBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isEO&&it.etymology?`<div class="feature-box"><div class="feature-title" style="color:var(--purple);">語源 (${esc(it.etymology.target||aw)})</div><div class="etym-parts">${(it.etymology.parts||[]).map((p,i)=>`${i>0?'<span style="color:var(--muted);">+</span>':''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}</div><div style="font-size:0.82rem;color:var(--text-2);">${esc(it.etymology.story)}</div></div>`:''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
     box.querySelectorAll('[data-speak-txt]').forEach(b=>b.onclick=()=>speak(b.dataset.speakTxt,b.dataset.speakLang||null));
     box.querySelectorAll('[data-nd-pidx]').forEach(p=>p.onclick=()=>{stopPronTest(false);state.pronTargetIdx=Number(p.dataset.ndPidx);state.pronResultHtml='';renderNetDictResult();});
     const act=n=>box.querySelector(`[data-nd-action="${n}"]`);
@@ -1288,7 +1301,7 @@
 
   const buildSchemaRules=(ln='Japanese',lang='ja')=>`Strict Rules:
 1."word" (PROTOTYPE PRESERVATION): Keep English phrases/sentences/passages intact (including curly apostrophes like don’t, dashes like —, and accented loanwords like café/déjà vu/naïve)! NEVER shorten a valid English phrase (e.g. NEVER shorten "I suppress my discomfort." to "suppress"). Translate ONLY if input contains non-Latin script (Japanese/Chinese/Korean/Cyrillic/etc., e.g. "聴診器"->"stethoscope").
-2."correctedWord": Fill ONLY for (a) non-Latin->English translation or (b) unmistakable spelling typo / severely garbled spelling (e.g. "athiest"->"atheist"). NEVER alter intentional slang (finna, tryna, cuz, SYBAU, etc.), British spelling (colour, favour, etc.), accented loanwords (café, déjà vu), or game proper nouns (anemo, favonius, homa, etc.). Else "".
+2."correctedWord": Fill ONLY for (a) non-Latin->English translation or (b) unmistakable spelling typo / severely garbled spelling (e.g. "athiest"->"atheist"). NEVER alter intentional slang, missing apostrophes/lowercase/punctuation, or AAVE/SNS euphemisms (dont, cant, im, iam, gonna, wanna, gotta, tryna, finna, cuz, ahh, fr, yo, ya, u, ur, ngl, tbh, SYBAU, etc.), British spelling (colour, favour, etc.), accented loanwords (café, déjà vu), or game proper nouns (anemo, favonius, homa, etc.). If the input is ANY slang, texting abbreviation (e.g. ig, idt, fr, icl, ong, etc.), or casual spelling, set "category":"Slang" and leave "correctedWord":"". Keep exact spelling, commas, apostrophes, and question marks! Else "".
 3."category": "C2","C1","B2","B1","Idiom","Slang","Game/Lore","Passage" (>65 chars/2+ sentences->Passage).
 4."region": "UK" for British/Commonwealth slang/words; "NONE" for standard or mainstream US/SNS slang (NEVER label general US slang as US); "US_MANIAC" only for obscure regional US slang.
 5."topics": 1-3 overlapping genres (Venn) from ${JSON.stringify(TOPICS_LIST)}.
@@ -1310,12 +1323,12 @@
     return{ok:true,reason:''};
   };
   function applyRowToItem(t,r,ld=false,lang=getTargetLang(),opts={}){
-    const orig=t.word,oj=hasNonEnglishScript(orig),preserve=Boolean(opts.preserveExisting);let tv=cleanStr(r.trivia);
-    const aiCor=cleanStr(r.correctedWord),aiW=cleanStr(r.word);
+    const orig=t.word,oj=hasNonEnglishScript(orig),preserve=Boolean(opts.preserveExisting)&&!oj;let tv=cleanStr(r.trivia);
+    const aiCor=cleanStr(r.correctedWord);
     if(oj){
-      const enT=(!hasNonEnglishScript(aiCor)&&aiCor)||(!hasNonEnglishScript(aiW)&&aiW)||'';
+      const enT=extractCleanEnglishHeadword(r);
       if(enT){t.word=enT;if(!tv.includes(orig))tv=`${tv} (${orig})`.trim();}
-    }else if(aiCor&&!hasNonEnglishScript(aiCor)&&normKey(aiCor)!==normKey(orig)&&aiCor.split(/\s+/).length>=orig.split(/\s+/).length&&aiCor.length>=orig.length*0.72){
+    }else if(aiCor&&!hasNonEnglishScript(aiCor)&&!isUnwantedRewrite(orig,aiCor,r.category)&&normKey(aiCor)!==normKey(orig)&&aiCor.split(/\s+/).length>=orig.split(/\s+/).length&&aiCor.length>=orig.length*0.72){
       t.word=aiCor;if(!tv.includes(orig))tv=`${tv} (${orig})`.trim();
     }
     const wasIdmBad=t.category!=='Passage'&&(!t.exampleIdioms||(hasJapanese(t.meaning||'')&&!hasJapanese(t.exampleIdioms)));
@@ -1386,18 +1399,26 @@
       const idmSample=lang==='ja'?'fall for（引っかかる）/ stir the pot（波風を立てる）':`idiom1 (meaning in ${ln}) / idiom2 (meaning in ${ln})`;
       const relSample=lang==='ja'?'preserve（厳格に維持する）/ hang on to（手放さず保つ）':`expr1 (nuance in ${ln}) / expr2 (nuance in ${ln})`;
       const run=async(its,open=false)=>{
+        const hasAnyNonEn=its.some(x=>hasNonEnglishScript(x.word)),nonEnRule=hasAnyNonEn?`\nCRITICAL (NON-ENGLISH INPUT): Any item with "translateToEnglish":true is in Japanese/Chinese/Korean/Russian/etc. Translate it into the single most natural 100% English word or phrase and put that English ONLY in BOTH "word" AND "correctedWord" (NO non-English script, NO parentheses). ALWAYS include integer "idx" (0..${its.length-1}) for EVERY item!`:'',enModeRule=lang==='en'?`\nENGLISH UI MODE: Write "meaning" as a concise plain-English learner definition. Write "exampleJa" as a natural plain-English paraphrase of "example". In "exampleIdioms" format as "idiom (plain-English meaning) / ...". In "related" format as "expr (register & nuance diff in English) / ...".`:'';
         const repairNote=opts.preserveExisting?`\nRepair instructions: For each item with "existingExample" and "issues", if "existingExample" already contains 1-2 clear idioms, keep it and extract ONLY those idioms with ${ln} meanings in parentheses. If it has NO idioms (or listed idioms were missing from the sentence), rewrite "example" weaving in 1-2 natural idioms AND provide matching "exampleJa" and "exampleIdioms".`:'';
         const ls=await callGemini({
           task:open?'sensitive':task,highQuotaOnly:hq,preferOpenModel:open,
-          prompt:`Neutral academic English lexicographer. Write meaning, exampleJa, exampleIdioms, related, trivia, and pronunciationTip in rich, detailed ${ln}. Pure JSON array only:\n${buildSchemaRules(ln,lang)}${repairNote}\nInput:${JSON.stringify(its.map((it,idx)=>({idx,word:it.word,hintMeaning:it.meaning||'',...(opts.preserveExisting?{existingExample:it.example||'',issues:issuesMap?.[it.id]||getMissingThinFields(it)}:{})})))}\n[{"idx":0,"correctedWord":"","word":"...","category":"B2","region":"NONE","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/ˈsæmpəl/","ipaUK":"/ˈsɑːmpəl/","pronunciationTip":"linking/flapping/stress & US/UK note in ${ln}","pronTargets":[],"meaning":"accurate meaning in ${ln}","example":"100% English sentence weaving 1-2 extra idioms (or 2-line A/B dialogue if sentence/Passage)","exampleJa":"natural translation in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed etymology, cultural lore, cognitive/social background & nuance caution in ${ln}"}]`
+          prompt:`Neutral academic English lexicographer. Write meaning, exampleJa, exampleIdioms, related, trivia, and pronunciationTip in rich, detailed ${ln}. Pure JSON array only:${nonEnRule}${enModeRule}\n${buildSchemaRules(ln,lang)}${repairNote}\nInput:${JSON.stringify(its.map((it,idx)=>{const ne=hasNonEnglishScript(it.word);return{idx,word:it.word,hintMeaning:it.meaning||'',...(ne?{translateToEnglish:true}:{}),...(opts.preserveExisting&&!ne?{existingExample:it.example||'',issues:issuesMap?.[it.id]||getMissingThinFields(it)}:{})};}))}\n[{"idx":0,"correctedWord":"","word":"...","category":"B2","region":"NONE","topics":["日常・会話"],"usWord":"","ukWord":"","ukUsDiff":"","ipaUS":"/ˈsæmpəl/","ipaUK":"/ˈsɑːmpəl/","pronunciationTip":"linking/flapping/stress & US/UK note in ${ln}","pronTargets":[],"meaning":"accurate meaning in ${ln}","example":"100% English sentence weaving 1-2 extra idioms (or 2-line A/B dialogue if sentence/Passage)","exampleJa":"natural translation in ${ln}","exampleIdioms":"${idmSample}","related":"${relSample}","trivia":"detailed etymology, cultural lore, cognitive/social background & nuance caution in ${ln}"}]`
         });
         const failed=[],seen=new Set(),reasons=new Map();let ok=0;
         const bump=rs=>reasons.set(rs,(reasons.get(rs)||0)+1);
-        for(const r of ls){
-          const rIdx=parseIdx(r?.idx);let t=Number.isInteger(rIdx)?its[rIdx]:null;
-          if(!t){bump('idx不一致');continue;}
+        const hasAnyIdx=ls.some(x=>{const n=parseIdx(x?.idx);return Number.isInteger(n)&&n>=0&&n<its.length;});
+        const oneBased=hasAnyIdx&&ls.length===its.length&&!ls.some(x=>parseIdx(x?.idx)===0)&&ls.every((x,k)=>parseIdx(x?.idx)===k+1);
+        const noIdxExact=!hasAnyIdx&&ls.length===its.length;
+        for(let j=0;j<ls.length;j++){
+          const r=ls[j];if(!r||typeof r!=='object')continue;
+          let rIdx=parseIdx(r.idx);
+          if(oneBased&&Number.isInteger(rIdx))rIdx-=1;
+          else if(noIdxExact)rIdx=j;
+          let t=(Number.isInteger(rIdx)&&rIdx>=0&&rIdx<its.length)?its[rIdx]:null;
+          if(!t){bump('idx不一致');if(ld&&j===0)logPatrol(`  [debug] keys=${Object.keys(r).slice(0,8).join('/')} idx=${JSON.stringify(r.idx)} w=${String(r.word||'').slice(0,20)}`);continue;}
           if(seen.has(rIdx))continue;seen.add(rIdx);t=resolveLiveCard(t);
-          if((!r.word||hasNonEnglishScript(r.word))&&r.correctedWord&&!hasNonEnglishScript(r.correctedWord))r.word=r.correctedWord;
+          if(hasNonEnglishScript(t.word)){const enW=extractCleanEnglishHeadword(r);if(enW)r.word=enW;}else if((!r.word||hasNonEnglishScript(r.word))&&r.correctedWord&&!hasNonEnglishScript(r.correctedWord))r.word=r.correctedWord;
           const vr=validateAiRow(r,lang);
           if(!vr.ok){bump(vr.reason);failed.push(t);continue;}
           const ar=applyRowToItem(t,r,ld,lang,{preserveExisting:Boolean(opts.preserveExisting)});
@@ -1416,7 +1437,7 @@
       let remList=first.failed;
       if(remList.length&&!state.stopRequested){
         await new Promise(r=>setTimeout(r,300));
-        try{const rt=await run(remList,true);totalOk+=rt.ok;remList=rt.failed;if(ld&&(rt.ok||remList.length))logPatrol(`  ↪ 再試行(${lastUsedModel||'?'}) OK ${rt.ok}`+(remList.length?` / 残 ${remList.length}${rt.why?` (${rt.why})`:''}`:''));}
+        try{const useOpen=/SAFETY|PROHIBITED|BLOCK|refusal|EMPTY_TEXT|MAX_TOKENS|example非英語/i.test(first.why||'');const rt=await run(remList,useOpen);totalOk+=rt.ok;remList=rt.failed;if(ld&&(rt.ok||remList.length))logPatrol(`  ↪ 再試行(${lastUsedModel||'?'}) OK ${rt.ok}`+(remList.length?` / 残 ${remList.length}${rt.why?` (${rt.why})`:''}`:''));}
         catch(e){if(first.ok>0)saveAll();if(e.status===429)throw e;}
       }
       if(remList.length){
@@ -1482,7 +1503,7 @@ Input:${JSON.stringify(payload)}
       const ls=await callGemini({task:preferOpen?'sensitive':'bulk',preferOpenModel:preferOpen,prompt});
       const seen=new Set(),reasons=new Map(),retryMeta=[];let ok=0;
       const bump=rs=>reasons.set(rs,(reasons.get(rs)||0)+1);
-      const hasAnyIdx=ls.some(x=>Number.isInteger(parseIdx(x?.idx)));
+      const hasAnyIdx=ls.some(x=>{const n=parseIdx(x?.idx);return Number.isInteger(n)&&n>=0&&n<meta.length;});
       const oneBased=hasAnyIdx&&ls.length===meta.length&&!ls.some(x=>parseIdx(x?.idx)===0)&&ls.every((x,k)=>parseIdx(x?.idx)===k+1);
       const noIdxExact=!hasAnyIdx&&ls.length===meta.length;
       for(let j=0;j<ls.length;j++){
@@ -1568,7 +1589,7 @@ Input:${JSON.stringify(payload)}
         }else{
           state.jobProgress={done:0,total:tot,ok:0,label:'Patrol'};updateLiveMonitorUI();const attempted=new Set();
           while(!state.stopRequested&&done<maxCount){
-            const p=deck.filter(i=>!i._enriched&&!attempted.has(i.id)).slice(0,Math.min(8,maxCount-done));if(!p.length)break;
+            const p=deck.filter(i=>!i._enriched&&!attempted.has(i.id)).sort((a,b)=>(hasNonEnglishScript(b.word)?1:0)-(hasNonEnglishScript(a.word)?1:0)).slice(0,Math.min(8,maxCount-done));if(!p.length)break;
             const prevProc=attempted.size;p.forEach(x=>attempted.add(x.id));state.jobProgress.label=p[0].word.slice(0,16);updateLiveMonitorUI();
             try{const c=await enrichBatchWithAutoRetry(p,false,true,'bulk',{onChunkDone:(ok,proc)=>{state.jobProgress.done=Math.min(tot,prevProc+proc);state.jobProgress.ok=done+ok;updateLiveMonitorUI();}});done+=c;state.jobProgress.ok=done;es=c>0?0:es+1;}
             catch(e){es++;logPatrol(`巡回中断: ${e.message}`);if(e.status===429){state.rateLimitCooldownUntil=Date.now()+65000;showToast(`429制限のため一時停止（${done}件保存済み）`);break;}if(es>=3)break;}
@@ -1583,7 +1604,7 @@ Input:${JSON.stringify(payload)}
         if(!tot)return showToast('未補完カードはありません');
         state.jobProgress={done:0,total:tot,ok:0,label:'補完中'};updateLiveMonitorUI();const attempted=new Set();
         while(!state.stopRequested&&done<maxCount){
-          const p=deck.filter(i=>!i._enriched&&!attempted.has(i.id)).slice(0,Math.min(8,maxCount-done));if(!p.length)break;
+          const p=deck.filter(i=>!i._enriched&&!attempted.has(i.id)).sort((a,b)=>(hasNonEnglishScript(b.word)?1:0)-(hasNonEnglishScript(a.word)?1:0)).slice(0,Math.min(8,maxCount-done));if(!p.length)break;
           const prevProc=attempted.size;p.forEach(x=>attempted.add(x.id));state.jobProgress.label=p[0].word.slice(0,16);updateLiveMonitorUI();
           try{const c=await enrichBatchWithAutoRetry(p,false,true,'bulk',{onChunkDone:(ok,proc)=>{state.jobProgress.done=Math.min(tot,prevProc+proc);state.jobProgress.ok=done+ok;updateLiveMonitorUI();}});done+=c;state.jobProgress.ok=done;es=c>0?0:es+1;}
           catch(e){es++;if(e.status===429){state.rateLimitCooldownUntil=Date.now()+65000;showToast(`429制限のため一時停止（${done}件保存済み）`);break;}if(es>=3)break;}
@@ -1633,12 +1654,12 @@ Input:${JSON.stringify(payload)}
         if(done>0)showToast(`和訳修復完了: ${done}/${ts.length}件`);
         else if(!hitErr)showToast('和訳修復: 更新0件（監視ログを確認してください）');
       }else if(jobType==='enrich_thin'){
-        const allThin=deck.filter(isThinCard);
+        const allThin=[...deck.filter(i=>hasNonEnglishScript(i.word)),...deck.filter(i=>!hasNonEnglishScript(i.word)&&isThinCard(i))];
         if(!allThin.length){state.thinSkippedIds.clear();return showToast('不足・和訳抜けカードはありません！');}
         let pool=allThin.filter(it=>!state.thinSkippedIds.has(it.id));
         if(!pool.length){state.thinSkippedIds.clear();showToast(`前回未解消の ${allThin.length} 件を再試行します`);pool=allThin;}
         pool=[...pool].sort((a,b)=>(hasMissingIdiomGloss(b)?1:0)-(hasMissingIdiomGloss(a)?1:0));
-        const ts=pool.slice(0,maxCount),tl=getTargetLang(),emptyCards=ts.filter(hasEmptyThinFields),glossOnlyCards=ts.filter(it=>!hasEmptyThinFields(it));
+        const ts=pool.slice(0,maxCount),tl=getTargetLang(),emptyCards=ts.filter(it=>hasNonEnglishScript(it.word)||hasEmptyThinFields(it)),glossOnlyCards=ts.filter(it=>!hasNonEnglishScript(it.word)&&!hasEmptyThinFields(it));
         state.jobProgress={done:0,total:ts.length,ok:0,label:'空欄・詳細補充'};updateLiveMonitorUI();
         const failedIds=new Set(),attemptedIds=new Set();let procBase=0,hitErr=false;
         try{
@@ -1671,7 +1692,7 @@ Input:${JSON.stringify(payload)}
         let localSusp=localAll.filter(i=>!state.thinSkippedIds.has(i.id));
         if(localAll.length&&!localSusp.length){state.thinSkippedIds.clear();localSusp=localAll;logPatrol('監査: 前回スキップ分を再試行対象に戻しました');}
         if(localSusp.length){
-          const brokenOrEmpty=localSusp.filter(i=>isCardBroken(i)||hasEmptyThinFields(i)).slice(0,maxCount);
+          const brokenOrEmpty=localSusp.filter(i=>isCardBroken(i)||hasEmptyThinFields(i)).sort((a,b)=>(hasNonEnglishScript(b.word)?1:0)-(hasNonEnglishScript(a.word)?1:0)).slice(0,maxCount);
           const glossOnly=localSusp.filter(i=>!isCardBroken(i)&&!hasEmptyThinFields(i)).sort((a,b)=>(hasMissingIdiomGloss(b)?1:0)-(hasMissingIdiomGloss(a)?1:0)).slice(0,Math.max(0,maxCount-brokenOrEmpty.length));
           const tot=brokenOrEmpty.length+glossOnly.length;
           state.jobProgress={done:0,total:tot,ok:0,label:'監査→要修正のみ修復'};updateLiveMonitorUI();
@@ -1747,7 +1768,7 @@ Input:${JSON.stringify(payload)}
     if(--state.watchdogCountdown>0)return updateLiveMonitorUI();state.watchdogCountdown=30;
     if(runLocalAutoHeal(true)>0){updateStats();renderIfSafe(true);}if(!getApiKeys().length)return updateLiveMonitorUI();
     const now=Date.now();
-    const un=deck.filter(i=>!i._enriched&&(state.watchdogRetryAfter[i.id]||0)<=now).slice(0,8);
+    const un=deck.filter(i=>!i._enriched&&(state.watchdogRetryAfter[i.id]||0)<=now).sort((a,b)=>(hasNonEnglishScript(b.word)?1:0)-(hasNonEnglishScript(a.word)?1:0)).slice(0,8);
     const ut=!un.length?deck.filter(i=>i._enriched&&!i.topics?.length&&(state.watchdogRetryAfter[i.id]||0)<=now).slice(0,25):[];
     if(!un.length&&!ut.length)return updateLiveMonitorUI();
     const myTok=++activeJobToken;state.activeAiJob='watchdog';
@@ -1791,22 +1812,22 @@ Input:${JSON.stringify(payload)}
 
   async function handleBulkImport(){
     const raw=$('bulkInput').value;if(!raw.trim())return;
-    const ls=raw.split(/\r?\n/).map(cleanStr).filter(Boolean),ex=buildFastExistingSet(),nonEnAdded=[],added=[],nowBase=Date.now();let a=0,s=0;
+    const ls=raw.split(/\r?\n/).map(cleanStr).filter(Boolean),ex=buildFastExistingSet(),nonEnAdded=[],added=[],nowBase=Date.now();let a=0,s=0,enCount=0;
     for(const l of ls){
-      const p=l.split(/\s*\|\s*|\t/).map(cleanStr),w=p[0];if(!w)continue;
+      const p=l.split(/\s*\|\s*|\t/).map(cleanStr),w=cleanStr(normalizeFullwidthPunct(p[0]));if(!w)continue;
       if(ex.has(normKey(w))){s++;continue;}
       ex.add(normKey(w));
       const isNonEn=hasNonEnglishScript(w);
       const it=makeItem({word:w,meaning:p[1]||(isNonEn?w:''),category:p[2]||(!isNonEn&&w.length>60?'Passage':'Unenriched'),_enriched:false,createdAt:nowBase+(ls.length-a)},true);
-      added.push(it);if(isNonEn)nonEnAdded.push(it);a++;
+      added.push(it);if(isNonEn)nonEnAdded.push(it);else enCount++;a++;
     }
     if(added.length)deck.unshift(...added);
     saveAll();buildQueue(null,true);render();
     if(a)$('bulkInput').value='';
     const msgEl=$('importResultMsg');
-    if(!nonEnAdded.length){msgEl.textContent=`+${a} (${s} skip)`;return;}
-    if(!getApiKeys().length){msgEl.textContent=`+${a} (非英語${nonEnAdded.length}件: APIキー設定後に英訳)`;return;}
-    if(state.activeAiJob){msgEl.textContent=`+${a} (非英語${nonEnAdded.length}件: 実行中ジョブ終了後に自動英訳)`;return;}
+    if(!nonEnAdded.length){msgEl.textContent=`+${a}件（英語${enCount}件 / 重複${s}件）`;return;}
+    if(!getApiKeys().length){msgEl.textContent=`+${a}件（英語${enCount} / 非英語${nonEnAdded.length}: APIキー設定後に英語化）`;return;}
+    if(state.activeAiJob){msgEl.textContent=`+${a}件（英語${enCount} / 非英語${nonEnAdded.length}: 実行中ジョブ終了後またはAI巡回修復で英語化）`;return;}
     const myTok=++activeJobToken;state.activeAiJob='import_tr';state.stopRequested=false;
     state.jobProgress={done:0,total:nonEnAdded.length,ok:0,label:'非英語→英訳登録'};updateLiveMonitorUI();
     msgEl.textContent=`+${a}件取り込み → 非英語${nonEnAdded.length}件を英訳中…`;
@@ -1838,7 +1859,7 @@ Input:${JSON.stringify(payload)}
   $('brandHome').onclick=()=>switchMode('flashcard');
   const hTab=e=>{const b=e.target.closest('[data-mode]');if(b)switchMode(b.dataset.mode);};$('modeTabs').onclick=hTab;$('mobileTabs').onclick=hTab;
   ['Status','Cat','Topic'].forEach(k=>{$(`btn${k}Dropdown`).onclick=e=>{e.stopPropagation();const op=$(`menu${k}Dropdown`).classList.contains('open');closeAllDropdowns();if(!op){$(`btn${k}Dropdown`).classList.add('open');$(`menu${k}Dropdown`).classList.add('open');}};});
-  document.addEventListener('click',e=>{if(!e.target.closest('.dropdown-wrap'))closeAllDropdowns();});
+  document.addEventListener('click',e=>{if(!e.target.closest('.dropdown-wrap'))closeAllDropdowns();const tw=e.target.closest?.('[data-tap-q]');if(!tw)return;if(window.getSelection&&String(window.getSelection()).trim().length>0)return;const q=cleanStr(tw.dataset.tapQ);if(!q)return;jumpToSearchQuery(q,tw.dataset.tapAuto==='1');});
   $('btnToggleAccent').onclick=()=>{stopPronTest(false);settings.accent=settings.accent==='en-US'?'en-GB':'en-US';state.pronResultHtml='';updateVoiceButtons();if($('prefAccent'))$('prefAccent').value=settings.accent;saveAll({settingsChanged:true});render();};
   $('btnToggleLayout').onclick=()=>{
     const prevFeed=isFeedLayoutActive(),cur=state.queue[state.currentIndex];
