@@ -512,6 +512,7 @@
     '補完中':['Filling...','Заполнение...','补全中','보완 중'],'和訳抜け軽量修復':['Quick-fix glosses','Быстрый фикс глосс','轻量修复释义','뜻 누락 경량 복구'],'イディオム和訳修復':['Fix idiom glosses','Фикс глосс идиом','修复习语释义','숙어 뜻 복구'],'空欄・詳細補充':['Enrich empty fields','Обогащение полей','补全空缺详解','빈칸·상세 보충'],'監査→要修正のみ修復':['Audit → Fix issues','Аудит → Фикс','审计→仅修复问题','감사→문제만 복구'],'AI品質検知(読取専用)':['AI QA check (read-only)','ИИ-проверка (чтение)','AI质量检测(只读)','AI 품질 감지(읽기전용)'],'監査完了':['Audit complete','Аудит завершён','审计完成','감사 완료'],'非英語→英訳登録':['Non-EN → EN import','Перевод импорта в EN','非英语→英译导入','비영어→영문 변환'],
     '補完':['Fill','Заполнить','补全','보완'],'発音':['Speak','Озвучить','发音','발음'],'テスト':['Test','Тест','跟读','테스트'],'3段階':['Registers','Стили','三阶表达','3단계'],'語源':['Etymology','Этимол.','词源','어원'],'例文を聴く':['Listen','Слушать','听例句','예문 듣기'],
     '類義語・詳解':['Synonyms & Idioms','Синонимы','近义与习语','유의어·상세'],'分析中…':['Analyzing…','Анализ…','分析中…','분석 중…'],'類義語・似た表現＆イディオム/スラング詳解':['Synonyms, Idioms & Slang Breakdown','Синонимы, идиомы и сленг','近义表达与习语/俚语详解','유의어·유사표현 및 숙어/슬랭 상세'],'類義語・似た表現の使い分け':['Similar expressions & nuance','Синонимы и нюансы','近义表达辨析','유의어·유사 표현 비교'],'イディオム・スラング関連表現':['Related idioms & slang','Связанные идиомы и сленг','相关习语与俚语','관련 숙어·슬랭 표현'],'特筆すべき関連イディオム・スラングなし':['No notable related idioms or slang','Нет особых идиом/сленга','无特别相关习语/俚语','특기할 관련 숙어·슬랭 없음'],
+    '別表現':['Paraphrases','Синонимы','换种说法','다른 표현'],'別例文':['New Example','Другой пример','换个例句','다른 예문'],'ミニ会話':['Mini Chat','Мини-чат','迷你对话','미니 대화'],'作成中…':['Loading…','Загрузка…','生成中…','생성 중…'],'準備中…':['Preparing…','Подготовка…','准备中…','준비 중…'],'別表現・似たニュアンス':['Other ways to say it','Другие выражения','其他表达与近义句','다른 표현·비슷한 뉘앙스'],'関連単語・フレーズ（タップで検索）':['Words & phrases (tap to search)','Слова и фразы (нажмите для поиска)','相关词句（点击搜索）','관련 단어·구문 (탭하여 검색)'],'似たニュアンスの例文（単語タップで検索）':['Similar sentences (tap word to search)','Похожие фразы (нажмите на слово)','相似例句（点击单词搜索）','비슷한 뉘앙스 예문 (단어 탭 검색)'],'全体を検索':['Search sentence','Поиск фразы','搜索整句','전체 검색'],'送信':['Send','Отправить','发送','전송'],'別の場面':['New scene','Другая сцена','换个场景','다른 상황'],'添削中…':['Checking…','Проверка…','批改中…','첨삭 중…'],
     '生成中…':['Generating…','Создание…','生成中…','생성 중…'],'分解中…':['Analyzing…','Разбор…','解析中…','분석 중…'],'フォーマル ⇔ カジュアル ⇔ スラング':['Formal ⇔ Casual ⇔ Slang','Офиц. ⇔ Разг. ⇔ Сленг','正式 ⇔ 口语 ⇔ 俚语','격식 ⇔ 일상 ⇔ 슬랭'],'発音テスト':['Pronunciation Test','Тест произношения','发音测试','발음 테스트'],'お手本':['Model','Образец','示范','모범 발음'],'マイク準備中…':['Preparing mic…','Подготовка микрофона…','准备麦克风…','마이크 준비 중…'],'Listening…（話してください）':['Listening… (speak now)','Слушаю… (говорите)','正在聆听…（请说话）','듣는 중… (말씀하세요)'],'判定中…':['Checking…','Проверка…','识别中…','판정 중…'],'使用域注意':['Usage caution','Осторожно (стиль)','注意语域','사용 주의'],
     '意味・解説を見る':['Show answer','Показать ответ','显示释义','뜻·해설 보기'],'← 前へ':['← Prev','← Назад','← 上一个','← 이전'],'次へ →':['Next →','Далее →','下一个 →','다음 →'],'隠す':['Hide','Скрыть','隐藏','숨기기'],'スキップ →':['Skip →','Проп. →','跳过 →','건너뛰기 →'],'スキップ':['Skip','Пропуск','跳过','건너뛰기'],'閉じる':['Close','Закрыть','关闭','닫기'],
     '10分後':['10m','10 мин','10分钟','10분'],'1日後':['1d','1 дн.','1天','1일'],'要修復':['Needs fix','Фикс','待修复','복구 필요'],'和訳':['Translation','Перевод','译文','해석'],
@@ -536,7 +537,7 @@
   let deck=[],deletedIds={},recentSearches=[];
   let settings={apiKey:'',model:'gemini-3.5-flash-lite',autoRelay:true,smartRoute:true,autoTranslateCard:false,autoWatchdog:true,accent:'en-US',rate:1.0,layoutMode:'auto',uiLang:'ja',updatedAt:0};
   let syncCfg={provider:'gist',ghToken:'',ghGistId:'',fbUrl:'',fbAuth:'',autoSync:true,syncSettings:false,lastSyncAt:0};
-  let state={mode:'flashcard',statusFilter:'due',catFilter:'ALL',topicFilter:'ALL',listSort:'added',queue:[],currentIndex:0,revealed:false,quizAnswered:false,quizOptsMap:{},hintLevel:0,searchQuery:'',lastLookupQuery:'',lastAction:null,activeAiJob:null,stopRequested:false,jobProgress:{done:0,total:0,label:''},rateLimitCooldownUntil:0,watchdogCountdown:25,watchdogRetryAfter:{},thinSkippedIds:new Set(),extractedBuffer:[],netDictItem:null,netDictLoading:false,netDictError:'',pronPanelOpenId:null,pronTargetIdx:0,pronListening:false,pronResultHtml:'',pronResultCardId:null,openRegIds:new Set(),openEtymIds:new Set(),openNuanceIds:new Set(),loadingFeatureKey:null,readerSource:'due',readerStyle:'news',readerData:null,readerLoading:false,readerError:'',readerShowJa:false,readerHighlightInfo:null,readerGraded:false,feedLimit:25,feedOffset:0,expandedIds:new Set(),syncStatus:'idle',syncDirty:false,syncError:''};
+  let state={mode:'flashcard',statusFilter:'due',catFilter:'ALL',topicFilter:'ALL',listSort:'added',queue:[],currentIndex:0,revealed:false,quizAnswered:false,quizOptsMap:{},hintLevel:0,searchQuery:'',lastLookupQuery:'',lastAction:null,activeAiJob:null,stopRequested:false,jobProgress:{done:0,total:0,label:''},rateLimitCooldownUntil:0,watchdogCountdown:25,watchdogRetryAfter:{},thinSkippedIds:new Set(),extractedBuffer:[],netDictItem:null,netDictLoading:false,netDictError:'',pronPanelOpenId:null,pronTargetIdx:0,pronListening:false,pronResultHtml:'',pronResultCardId:null,openRegIds:new Set(),openEtymIds:new Set(),openNuanceIds:new Set(),openAltIds:new Set(),openChatIds:new Set(),chatMap:{},loadingFeatureKey:null,readerSource:'due',readerStyle:'news',readerData:null,readerLoading:false,readerError:'',readerShowJa:false,readerHighlightInfo:null,readerGraded:false,feedLimit:25,feedOffset:0,expandedIds:new Set(),syncStatus:'idle',syncDirty:false,syncError:''};
   let activeRecognition=null,activeJobToken=0,pronSessionId=0,pronTimer=null,pronStartDelayTimer=null,lastPronEndAt=0,syncTimer=null,toastTimer=null,lastIsFeedLayout=false;
 
   const $=id=>document.getElementById(id);
@@ -575,7 +576,53 @@
   const catClass=c=>!c||c==='Unenriched'?'cat-Unenriched':c==='Game/Lore'?'cat-GameLore':'cat-'+c.replace(/[^A-Za-z0-9]/g,'');
   const sanitizeTopics=a=>Array.isArray(a)?[...new Set(a.map(t=>String(t).trim()).filter(t=>TOPICS_LIST.includes(t)))]:[];
   const isValidEnglishExample=ex=>{const s=cleanStr(ex);return Boolean(s&&s.length>=8&&!hasNonEnglishScript(s)&&!isRefusalText(s)&&/[a-zA-Z]{2,}/.test(s));};
-  function safeSetStorage(key,val){try{localStorage.setItem(key,val);return true;}catch(e){logPatrol(`⚠️ 保存容量エラー (${key}): ${e.message} — JSON保存を推奨`);showToast('保存容量の上限に近づいています。JSON保存を推奨します');return false;}}
+  const IDB_NAME='loresrs_idb_v1',IDB_STORE='kv';
+  let idbDb=null,idbAvailable=false,idbPendingVal=null,idbFlushing=false,bootReady=false;
+  function openIdb(){
+    return new Promise(res=>{
+      if(typeof indexedDB==='undefined')return res(null);
+      try{
+        const req=indexedDB.open(IDB_NAME,1);
+        req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IDB_STORE))req.result.createObjectStore(IDB_STORE);};
+        req.onsuccess=()=>{idbDb=req.result;idbAvailable=true;res(idbDb);};
+        req.onerror=()=>res(null);
+        req.onblocked=()=>res(null);
+      }catch{res(null);}
+    });
+  }
+  function idbGet(key){
+    return new Promise(res=>{
+      if(!idbDb)return res(null);
+      try{
+        const tx=idbDb.transaction(IDB_STORE,'readonly'),rq=tx.objectStore(IDB_STORE).get(key);
+        rq.onsuccess=()=>res(rq.result??null);rq.onerror=()=>res(null);
+      }catch{res(null);}
+    });
+  }
+  function idbPut(key,val){
+    return new Promise(res=>{
+      if(!idbDb)return res(false);
+      try{
+        const tx=idbDb.transaction(IDB_STORE,'readwrite');
+        tx.objectStore(IDB_STORE).put(val,key);
+        tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);tx.onabort=()=>res(false);
+      }catch{res(false);}
+    });
+  }
+  function flushIdbDeck(){
+    if(idbFlushing||idbPendingVal===null||!idbDb)return;
+    idbFlushing=true;const v=idbPendingVal;idbPendingVal=null;
+    idbPut(STORAGE_DECK,v).then(ok=>{
+      if(!ok){logPatrol('⚠️ IndexedDB保存失敗（JSON保存を推奨）');try{localStorage.setItem(STORAGE_DECK,v);}catch{}}
+    }).finally(()=>{idbFlushing=false;if(idbPendingVal!==null)flushIdbDeck();});
+  }
+  function safeSetStorage(key,val){
+    if(key===STORAGE_DECK){
+      if(!bootReady)return true;
+      if(idbAvailable){idbPendingVal=val;flushIdbDeck();return true;}
+    }
+    try{localStorage.setItem(key,val);return true;}catch(e){logPatrol(`⚠️ 保存容量エラー (${key}): ${e.message} — JSON保存を推奨`);showToast('保存容量の上限に近づいています。JSON保存を推奨します');return false;}
+  }
 
   const hasMissingIdiomGloss=it=>{
     if(!it||!it._enriched||isDictFallback(it)||it.category==='Passage')return false;
@@ -653,7 +700,7 @@
     const id=raw.id||uid(),ct=(typeof raw.createdAt==='number'&&raw.createdAt>0)?raw.createdAt:(getCreatedTsFromId(id)||(markNew?Date.now():0));
     const okW=Boolean(w&&!hasNonEnglishScript(w)),okM=Boolean(m&&!sk&&hasAnyLangMeaning(m,raw.i18n)),okEx=isValidEnglishExample(ex);
     const en=typeof raw._enriched==='boolean'?(raw._enriched&&okW&&okM&&okEx):(okW&&okM&&okEx);
-    return{id,word:w,category:raw.category||(en?'B2':'Unenriched'),region:raw.region||'NONE',topics:sanitizeTopics(raw.topics),usWord:cleanStr(raw.usWord),ukWord:cleanStr(raw.ukWord),ukUsDiff:cleanStr(raw.ukUsDiff),ipa:cleanStr(raw.ipa),ipaUS:cleanStr(raw.ipaUS||raw.ipa),ipaUK:cleanStr(raw.ipaUK||raw.ipa),pronunciationTip:cleanStr(raw.pronunciationTip),pronTargets:Array.isArray(raw.pronTargets)?raw.pronTargets:[],meaning:sk?'':m,example:okEx?ex:'',exampleJa:cleanStr(raw.exampleJa),exampleIdioms:cleanStr(raw.exampleIdioms),related:cleanStr(raw.related),trivia:cleanStr(raw.trivia),i18n:(raw.i18n&&typeof raw.i18n==='object')?raw.i18n:{},registerLevels:raw.registerLevels||null,etymology:raw.etymology||null,nuanceDetail:raw.nuanceDetail||null,level:typeof raw.level==='number'?raw.level:0,nextReview:typeof raw.nextReview==='number'?raw.nextReview:0,intervalDays:typeof raw.intervalDays==='number'?raw.intervalDays:0,reps:typeof raw.reps==='number'?raw.reps:0,history:Array.isArray(raw.history)?raw.history:[],_enriched:en,_aiError:raw._aiError||'',createdAt:ct,updatedAt:typeof raw.updatedAt==='number'?raw.updatedAt:(markNew?Date.now():0)};
+    return{id,word:w,category:raw.category||(en?'B2':'Unenriched'),region:raw.region||'NONE',topics:sanitizeTopics(raw.topics),usWord:cleanStr(raw.usWord),ukWord:cleanStr(raw.ukWord),ukUsDiff:cleanStr(raw.ukUsDiff),ipa:cleanStr(raw.ipa),ipaUS:cleanStr(raw.ipaUS||raw.ipa),ipaUK:cleanStr(raw.ipaUK||raw.ipa),pronunciationTip:cleanStr(raw.pronunciationTip),pronTargets:Array.isArray(raw.pronTargets)?raw.pronTargets:[],meaning:sk?'':m,example:okEx?ex:'',exampleJa:cleanStr(raw.exampleJa),exampleIdioms:cleanStr(raw.exampleIdioms),related:cleanStr(raw.related),trivia:cleanStr(raw.trivia),i18n:(raw.i18n&&typeof raw.i18n==='object')?raw.i18n:{},registerLevels:raw.registerLevels||null,etymology:raw.etymology||null,nuanceDetail:raw.nuanceDetail||null,altExpr:raw.altExpr||null,sceneEx:raw.sceneEx||null,level:typeof raw.level==='number'?raw.level:0,nextReview:typeof raw.nextReview==='number'?raw.nextReview:0,intervalDays:typeof raw.intervalDays==='number'?raw.intervalDays:0,reps:typeof raw.reps==='number'?raw.reps:0,history:Array.isArray(raw.history)?raw.history.slice(-10):[],_enriched:en,_aiError:raw._aiError||'',createdAt:ct,updatedAt:typeof raw.updatedAt==='number'?raw.updatedAt:(markNew?Date.now():0)};
   }
 
   const isSyncConfigured=()=>syncCfg.provider==='gist'?Boolean(syncCfg.ghToken?.trim()):Boolean(syncCfg.fbUrl?.trim());
@@ -852,7 +899,7 @@
     stopPronTest(false);state.lastAction={id:item.id,snapshot:JSON.parse(JSON.stringify({level:item.level,nextReview:item.nextReview,intervalDays:item.intervalDays,reps:item.reps,history:item.history,updatedAt:item.updatedAt}))};
     const now=Date.now(),day=86400000;let lv=item.level,nx=now,iv=0;
     if(rating==='again'){lv=0;nx=now+600000;}else if(rating==='hard'){iv=1;nx=now+day;}else if(rating==='good'){lv=Math.min(5,item.level+1);iv=INTERVALS[lv];nx=now+iv*day;}else if(rating==='easy'){lv=Math.min(5,item.level+2);iv=INTERVALS[lv];nx=now+iv*day;}
-    item.level=lv;item.nextReview=nx;item.intervalDays=iv;item.reps+=1;item.history.push({time:now,rating,level:lv});item.updatedAt=now;
+    item.level=lv;item.nextReview=nx;item.intervalDays=iv;item.reps+=1;item.history.push({time:now,rating,level:lv});if(item.history.length>10)item.history=item.history.slice(-10);item.updatedAt=now;
     delete state.quizOptsMap[item.id];state.expandedIds.delete(item.id);saveAll();
     const idx=state.queue.findIndex(x=>x.id===item.id);
     if(state.statusFilter==='due'&&rating!=='again'&&idx>=0){state.queue.splice(idx,1);if(state.currentIndex>=state.queue.length)state.currentIndex=0;}
@@ -989,13 +1036,100 @@
     return `<div class="feature-box"><div class="feature-title" style="color:#a5b4fc;">類義語・似た表現＆イディオム/スラング詳解</div>${syns.length?`<div style="font-size:0.75rem;font-weight:700;color:var(--muted);margin-bottom:4px;">類義語・似た表現の使い分け</div>${syns.map(s=>`<div class="reg-row"><div class="reg-top"><span><b>${esc(s.expr||'')}</b>${s.register?` <span class="badge">${esc(s.register)}</span>`:''}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(s.expr||'')}">${ICO.vol}</button></div><div class="reg-sub">${esc(s.diff||'')}</div></div>`).join('')}`:''}${idms.length?`<div style="font-size:0.75rem;font-weight:700;color:var(--amber);margin:8px 0 4px;">イディオム・スラング関連表現</div>${idms.map(x=>`<div class="reg-row casual" style="border-left-color:var(--amber);"><div class="reg-top"><span><b>${esc(x.expr||'')}</b>${x.type?` <span class="badge">${esc(x.type)}</span>`:''}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(x.expr||'')}">${ICO.vol}</button></div><div class="reg-sub">${esc(x.meaning||'')}</div></div>`).join('')}`:''}${!syns.length&&!idms.length?`<div style="font-size:0.8rem;color:var(--muted);">特筆すべき関連イディオム・スラングなし</div>`:''}${nd.mistakeTip?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(nd.mistakeTip)}</div>`:''}</div>`;
   }
 
+  const refreshFeatureView=()=>{if(state.mode==='search'&&$('netDictContainer'))renderNetDictResult();else render();};
+  async function toggleAltExprFeature(it){
+    if(state.openAltIds.has(it.id)){state.openAltIds.delete(it.id);refreshFeatureView();return;}
+    state.openAltIds.add(it.id);if(it.altExpr){refreshFeatureView();return;}
+    if(!getApiKeys().length){state.openAltIds.delete(it.id);openModal('modalSettings');return;}
+    state.loadingFeatureKey=`alt_${it.id}`;refreshFeatureView();
+    try{
+      const ln=getLangName();
+      const res=await callGemini({task:'nuance',prompt:`Neutral academic English lexicographer. Give alternative ways to express "${it.word}" (${getCardView(it).meaning||''}) with similar nuance. Include 3-4 words/phrases AND 2-3 natural full English sentences. Write "nuance", "tr", and "scene" in ${ln}. Pure JSON only:\n{"words":[{"expr":"english word or phrase","tag":"Formal/Casual/Slang/Idiom","nuance":"difference vs target in ${ln}"}],"sentences":[{"en":"natural English sentence with similar meaning","tr":"in ${ln}","scene":"situation in ${ln}"}]}`});
+      const o=Array.isArray(res)?res[0]:res;
+      if(!o||(!Array.isArray(o.words)&&!Array.isArray(o.sentences)))throw new Error('生成結果の形式が不正でした');
+      const live=resolveLiveCard(it);live.altExpr=o;live.updatedAt=Date.now();
+      if(deck.some(x=>x.id===live.id))saveAll();
+    }catch(e){showToast(e.message);state.openAltIds.delete(it.id);}
+    finally{state.loadingFeatureKey=null;refreshFeatureView();}
+  }
+  function buildAltExprBoxHtml(it){
+    const ae=it.altExpr;if(!ae)return '';
+    const ws=(Array.isArray(ae.words)?ae.words:[]).map(r=>typeof r==='string'?{expr:r,tag:'',nuance:''}:(r||{}));
+    const ss=(Array.isArray(ae.sentences)?ae.sentences:[]).map(r=>typeof r==='string'?{en:r,tr:'',scene:''}:(r||{}));
+    return `<div class="feature-box"><div class="feature-title" style="color:#a5b4fc;">別表現・似たニュアンス</div>${ws.length?`<div style="font-size:0.74rem;font-weight:700;color:var(--muted);margin-bottom:4px;">関連単語・フレーズ（タップで検索）</div>${ws.map(w=>{const q=cleanStr(w.expr||'');return `<div class="reg-row"><div class="reg-top"><span><span class="tap-phrase" data-tap-q="${esc(q)}" data-tap-auto="1">${esc(q)}</span>${w.tag?` <span class="badge">${esc(w.tag)}</span>`:''}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(q)}">${ICO.vol}</button></div>${w.nuance?`<div class="reg-sub">${esc(w.nuance)}</div>`:''}</div>`;}).join('')}`:''}${ss.length?`<div style="font-size:0.74rem;font-weight:700;color:var(--cyan);margin:10px 0 4px;">似たニュアンスの例文（単語タップで検索）</div>${ss.map(s=>{const en=cleanStr(s.en||'');return `<div class="reg-row casual"><div class="reg-top" style="align-items:flex-start;"><span style="flex:1;">${linkifyExampleWords(en)}</span><div style="display:flex;gap:2px;flex-shrink:0;"><button class="btn btn-xs btn-ghost" data-tap-q="${esc(en)}" data-tap-auto="1" title="全体を検索">${ICO.search}</button><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(en)}">${ICO.vol}</button></div></div>${s.scene||s.tr?`<div class="reg-sub">${s.scene?`<span class="badge" style="margin-right:4px;">${esc(s.scene)}</span>`:''}${esc(s.tr||'')}</div>`:''}</div>`;}).join('')}`:''}</div>`;
+  }
+  async function toggleChatFeature(it,forceNew=false){
+    if(!forceNew&&state.openChatIds.has(it.id)){state.openChatIds.delete(it.id);refreshFeatureView();return;}
+    state.openChatIds.add(it.id);
+    if(!forceNew&&state.chatMap[it.id]?.partnerLine){refreshFeatureView();return;}
+    if(!getApiKeys().length){state.openChatIds.delete(it.id);openModal('modalSettings');return;}
+    state.loadingFeatureKey=`chat_${it.id}`;refreshFeatureView();
+    try{
+      const ln=getLangName();
+      const res=await callGemini({task:'nuance',prompt:`Create a short, natural 1-turn English roleplay prompt where the learner should reply using "${it.word}" (${getCardView(it).meaning||''}) or a fitting paraphrase. Write "scene", "partnerTr", and "hint" in ${ln}. Pure JSON only:\n{"scene":"e.g. Discord chat / London pub / Office","partnerLine":"natural 1-2 sentence English message","partnerTr":"translation in ${ln}","hint":"short tip in ${ln}"}`});
+      const o=Array.isArray(res)?res[0]:res;
+      if(!o?.partnerLine)throw new Error('会話の生成に失敗しました');
+      state.chatMap[it.id]={...o,draft:'',result:null};
+    }catch(e){showToast(e.message);if(!state.chatMap[it.id]?.partnerLine)state.openChatIds.delete(it.id);}
+    finally{state.loadingFeatureKey=null;refreshFeatureView();}
+  }
+  async function sendChatReply(it,replyText){
+    const c=state.chatMap[it.id],rep=cleanStr(replyText);if(!c||!rep)return;
+    c.draft=rep;if(!getApiKeys().length)return openModal('modalSettings');
+    state.loadingFeatureKey=`chat_chk_${it.id}`;refreshFeatureView();
+    try{
+      const ln=getLangName();
+      const res=await callGemini({task:'nuance',prompt:`Evaluate a learner's English reply in a mini roleplay. Target word/expression: "${it.word}" (${getCardView(it).meaning||''}).\nScene: ${c.scene||''}\nPartner said: "${c.partnerLine}"\nLearner replied: "${rep}"\nWrite "feedback" and "betterTr" in ${ln}. Pure JSON only:\n{"score":"8/10","verdict":"Natural / Almost / Awkward","betterReply":"more natural native reply in English","betterTr":"translation in ${ln}","feedback":"concise helpful feedback in ${ln}"}`});
+      const o=Array.isArray(res)?res[0]:res;
+      if(!o?.betterReply)throw new Error('添削に失敗しました');
+      c.result=o;
+    }catch(e){showToast(e.message);}
+    finally{state.loadingFeatureKey=null;refreshFeatureView();}
+  }
+  function buildChatBoxHtml(it){
+    const c=state.chatMap[it.id];if(!c?.partnerLine)return '';
+    const busy=state.loadingFeatureKey===`chat_chk_${it.id}`,r=c.result;
+    return `<div class="feature-box"><div class="feature-title" style="color:var(--green);justify-content:space-between;"><span>💬 ミニ会話 (${esc(c.scene||'')})</span><button class="btn btn-xs btn-ghost" data-chat-new="${esc(it.id)}">別の場面</button></div><div class="reg-row casual" style="border-left-color:var(--green);margin-top:0;"><div class="reg-top"><span style="flex:1;">${linkifyExampleWords(c.partnerLine)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(c.partnerLine)}">${ICO.vol}</button></div>${c.partnerTr?`<div class="reg-sub">${esc(c.partnerTr)}</div>`:''}</div>${c.hint?`<div style="font-size:0.76rem;color:var(--muted);margin-top:6px;">💡 ${esc(c.hint)}</div>`:''}<div style="display:flex;gap:6px;margin-top:8px;"><input class="input" style="flex:1;padding:7px 10px;font-size:0.84rem;" data-chat-inp="${esc(it.id)}" placeholder="English reply..." value="${esc(c.draft||'')}"><button class="btn btn-sm btn-primary" data-chat-send="${esc(it.id)}" ${busy?'disabled':''}>${busy?'添削中…':'送信'}</button></div>${r?`<div class="reg-row" style="margin-top:8px;border-left-color:${/natural/i.test(r.verdict||'')?'var(--green)':'var(--amber)'};"><div class="reg-top"><strong>${esc(r.verdict||'')} ${esc(r.score||'')}</strong><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(r.betterReply||'')}">${ICO.vol}</button></div><div style="font-size:0.86rem;margin-top:3px;">${linkifyExampleWords(r.betterReply||'')}</div>${r.betterTr?`<div class="reg-sub">${esc(r.betterTr)}</div>`:''}${r.feedback?`<div style="font-size:0.78rem;color:var(--text-2);margin-top:4px;">${esc(r.feedback)}</div>`:''}</div>`:''}</div>`;
+  }
+  function bindChatEvents(container,it){
+    const nb=container.querySelector(`[data-chat-new="${it.id}"]`);if(nb)nb.onclick=()=>toggleChatFeature(it,true);
+    const inp=container.querySelector(`[data-chat-inp="${it.id}"]`),sb=container.querySelector(`[data-chat-send="${it.id}"]`);
+    if(inp)inp.oninput=e=>{if(state.chatMap[it.id])state.chatMap[it.id].draft=e.target.value;};
+    if(sb&&inp)sb.onclick=()=>sendChatReply(it,inp.value);
+    if(inp)inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sendChatReply(it,inp.value);}};
+  }
+
+  async function toggleSceneExampleFeature(it,forceNew=false){
+    const k=`alt_${it.id}`;
+    if(!forceNew&&state.loadingFeatureKey===k){state.loadingFeatureKey=null;state.openAltIds.delete(it.id);refreshFeatureView();return;}
+    if(!forceNew&&state.openAltIds.has(it.id)){state.openAltIds.delete(it.id);refreshFeatureView();return;}
+    state.openAltIds.add(it.id);
+    if(!forceNew&&it.sceneEx?.example){refreshFeatureView();return;}
+    if(!getApiKeys().length){state.openAltIds.delete(it.id);openModal('modalSettings');return;}
+    state.loadingFeatureKey=k;refreshFeatureView();
+    try{
+      const ln=getLangName(),scenes=['SNS/Discord casual chat','Everyday face-to-face talk','News / Essay / Work'],prev=it.sceneEx?.scene||'';
+      const pool=scenes.filter(s=>s!==prev),pick=pool[Math.floor(Math.random()*pool.length)]||scenes[0];
+      const res=await callGemini({task:'bulk',prompt:`Write 1 NEW natural 100% English example sentence using "${it.word}" (${getCardView(it).meaning||''}) in the context of: ${pick}. Avoid repeating "${cleanStr(it.example||'').slice(0,120)}". Weave in 1-2 other useful idioms. Write "scene", "tr", and "idioms" in ${ln}. Pure JSON object ONLY:\n{"scene":"short scene label in ${ln}","example":"100% English sentence","tr":"natural translation/paraphrase in ${ln}","idioms":"idiom1 (meaning in ${ln}) / idiom2 (meaning in ${ln})"}`});
+      const o=Array.isArray(res)?res[0]:res;
+      if(!o?.example||!isValidEnglishExample(o.example))throw new Error('別例文の生成に失敗しました');
+      const live=resolveLiveCard(it);live.sceneEx={scene:cleanStr(o.scene)||pick,example:cleanStr(o.example),tr:cleanStr(o.tr),idioms:normGlossVal(o.idioms)};live.updatedAt=Date.now();
+      if(deck.some(x=>x.id===live.id))saveAll();
+    }catch(e){showToast(e.message);if(!it.sceneEx?.example)state.openAltIds.delete(it.id);}
+    finally{if(state.loadingFeatureKey===k)state.loadingFeatureKey=null;refreshFeatureView();}
+  }
+  function buildSceneExampleBoxHtml(it){
+    const se=it.sceneEx;if(!se?.example)return '';
+    return `<div class="feature-box"><div class="feature-title" style="color:var(--cyan);justify-content:space-between;"><span>🎬 別の場面 (${esc(se.scene||'')})</span><button class="btn btn-xs btn-ghost" data-scene-new="${esc(it.id)}">別の場面</button></div><div class="reg-row casual" style="margin-top:0;"><div class="reg-top" style="align-items:flex-start;"><span style="flex:1;">${linkifyExampleWords(se.example)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(se.example)}">${ICO.vol}</button></div>${se.tr?`<div class="reg-sub">${esc(se.tr)}</div>`:''}</div>${se.idioms?`<div style="font-size:0.78rem;color:var(--amber);margin-top:6px;">🔥 ${linkifyGlossText(se.idioms)}</div>`:''}</div>`;
+  }
+
   function buildCardBodyHtml(item,idxInQueue,isFeed){
     const aw=getActiveWordForAccent(item),ipa=getActiveIpa(item),isLong=aw.length>55||item.category==='Passage';
     const nextG=INTERVALS[Math.min(5,item.level+1)],nextE=INTERVALS[Math.min(5,item.level+2)];
     const pts=extractKeyPronWords(item),isPO=state.pronPanelOpenId===item.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
     const isRev=isFeed?state.expandedIds.has(item.id):state.revealed;
-    const isRO=state.openRegIds.has(item.id),isEO=state.openEtymIds.has(item.id),isNO=state.openNuanceIds.has(item.id);
-    const isRL=state.loadingFeatureKey===`reg_${item.id}`,isEL=state.loadingFeatureKey===`etym_${item.id}`,isNL=state.loadingFeatureKey===`nuance_${item.id}`;
+    const isRO=state.openRegIds.has(item.id),isAO=state.openAltIds.has(item.id),isCO=state.openChatIds.has(item.id);
+    const isRL=state.loadingFeatureKey===`reg_${item.id}`,isAL=state.loadingFeatureKey===`alt_${item.id}`,isCL=state.loadingFeatureKey===`chat_${item.id}`;
     const v=getCardView(item),tl=getTargetLang(),trBusy=state.loadingFeatureKey===`tr_${item.id}_${tl}`;
     let cp='';
     if(item.usWord&&item.ukWord){cp=`<div class="dialect-pill">${settings.accent==='en-GB'?`🇺🇸 US: <strong>${esc(item.usWord)}</strong>`:`🇬🇧 UK: <strong>${esc(item.ukWord)}</strong>`} <button class="btn btn-xs btn-ghost" data-speak-txt="${esc(settings.accent==='en-GB'?item.usWord:item.ukWord)}" data-speak-lang="${settings.accent==='en-GB'?'en-US':'en-GB'}">${ICO.vol}</button></div>`;}
@@ -1008,13 +1142,13 @@
       <div class="card-tools">
         <button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button>
         <button class="btn btn-sm ${isPO?'active-accent':''}" data-action="toggle-pron">${ICO.mic} テスト</button>
-        <button class="btn btn-sm ${isNO?'active-accent':''}" data-action="toggle-nuance">${ICO.spark} ${isNL?'分析中…':'類義語・詳解'}</button>
+        <button class="btn btn-sm ${isAO?'active-accent':''}" data-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button>
         <button class="btn btn-sm ${isRO?'active-accent':''}" data-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button>
-        <button class="btn btn-sm ${isEO?'btn-purple':''}" data-action="toggle-etym">${ICO.dna} ${isEL?'分解中…':'語源'}</button>
+        <button class="btn btn-sm ${isCO?'btn-green':''}" data-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button>
       </div>
-      ${isNO&&item.nuanceDetail?buildNuanceBoxHtml(item):''}
+      ${isAO&&item.sceneEx?.example?buildSceneExampleBoxHtml(item):''}
       ${isRO&&item.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(item.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(item.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(item.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(item.registerLevels.slangJa)}</div></div>${item.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(item.registerLevels.tpoNote)}</div>`:''}</div>`:''}
-      ${isEO&&item.etymology?`<div class="feature-box"><div class="feature-title" style="color:var(--purple);">語源 (${esc(item.etymology.target||aw)})</div><div class="etym-parts">${(item.etymology.parts||[]).map((p,i)=>`${i>0?'<span style="color:var(--muted);">+</span>':''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}</div><div style="font-size:0.82rem;color:var(--text-2);">${esc(item.etymology.story)}</div></div>`:''}
+      ${isCO&&state.chatMap[item.id]?.partnerLine?buildChatBoxHtml(item):''}
       ${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===item.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}
       ${item.example?`<div class="example-box"><div class="example-en">${linkifyExampleWords(item.example)}</div><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(item.example)}">${ICO.vol} 例文を聴く</button></div>`:'<div class="sub-block" style="color:var(--muted);margin-bottom:14px;">—</div>'}
       ${!isRev?(isFeed?'<button class="btn btn-white" style="width:100%;padding:10px;" data-action="reveal">意味・解説を見る</button>':'<div class="reveal-actions"><button class="btn btn-white" style="width:100%;padding:12px;font-size:0.9rem;" data-action="reveal">意味・解説を見る</button><div class="reveal-sub-nav"><button class="btn btn-sm" data-action="prev">← 前へ</button><button class="btn btn-sm" data-action="next">次へ →</button></div></div>'):`
@@ -1052,9 +1186,11 @@
       if(a('enrich'))a('enrich').onclick=async()=>{if(state.activeAiJob)return showToast('他のAI処理が実行中です');const myTok=++activeJobToken;state.activeAiJob='manual';state.jobProgress={done:0,total:1,ok:0,label:item.word};updateLiveMonitorUI();try{const tl=getTargetLang(),lg=(tl!=='ja'&&hasJapanese(item.meaning||''))?'ja':tl;const ok=await enrichBatchWithAutoRetry([item],false,true,'dict',{lang:lg,preserveExisting:Boolean(item._enriched)});state.jobProgress.done=1;state.jobProgress.ok=ok;showToast(ok?'OK':'未完了（再試行可）');}catch(e){showToast(e.message);}finally{if(myTok===activeJobToken){state.activeAiJob=null;}updateStats();render();if(state.syncDirty)scheduleAutoSync();}};
       if(a('edit'))a('edit').onclick=()=>openEditModal(item.id);
       if(a('toggle-pron'))a('toggle-pron').onclick=()=>{stopPronTest(false);state.pronPanelOpenId=state.pronPanelOpenId===item.id?null:item.id;state.pronTargetIdx=0;state.pronResultHtml='';render();};
-      if(a('toggle-nuance'))a('toggle-nuance').onclick=()=>toggleNuanceFeature(item);
+      if(a('toggle-alt'))a('toggle-alt').onclick=()=>toggleSceneExampleFeature(item);
+      const sn=el.querySelector(`[data-scene-new="${item.id}"]`);if(sn)sn.onclick=()=>toggleSceneExampleFeature(item,true);
       if(a('toggle-reg'))a('toggle-reg').onclick=()=>toggleRegisterFeature(item);
-      if(a('toggle-etym'))a('toggle-etym').onclick=()=>toggleEtymologyFeature(item);
+      if(a('toggle-chat'))a('toggle-chat').onclick=()=>toggleChatFeature(item);
+      if(state.openChatIds.has(item.id))bindChatEvents(el,item);
       if(a('start-pron'))a('start-pron').onclick=e=>startPronTest(e.currentTarget.dataset.pronTarget,item.id);
       if(a('reveal'))a('reveal').onclick=()=>{if(isFeed)state.expandedIds.add(item.id);else state.revealed=true;render();};
       if(a('hide'))a('hide').onclick=()=>{if(isFeed)state.expandedIds.delete(item.id);else state.revealed=false;render();};
@@ -1163,17 +1299,19 @@
     const it=state.netDictItem;if(!it){box.innerHTML='';return;}
     const aw=getActiveWordForAccent(it),exists=buildFastExistingSet().has(normKey(it.word)),hasW=/slur|derogatory|offensive|vulgar|pejorative|taboo|差別|侮蔑|禁忌|俗語|注意/i.test(`${it.meaning} ${it.trivia}`);
     const pts=extractKeyPronWords(it),isPO=state.pronPanelOpenId===it.id,sIdx=Math.min(state.pronTargetIdx,pts.length-1),aPT=pts[sIdx]||aw;
-    const isRO=state.openRegIds.has(it.id),isEO=state.openEtymIds.has(it.id),isNO=state.openNuanceIds.has(it.id);
-    const isRL=state.loadingFeatureKey===`reg_${it.id}`,isEL=state.loadingFeatureKey===`etym_${it.id}`,isNL=state.loadingFeatureKey===`nuance_${it.id}`;
-    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isNO?'active-accent':''}" data-nd-action="toggle-nuance">${ICO.spark} ${isNL?'分析中…':'類義語・詳解'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isEO?'btn-purple':''}" data-nd-action="toggle-etym">${ICO.dna} ${isEL?'分解中…':'語源'}</button></div>${isNO&&it.nuanceDetail?buildNuanceBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isEO&&it.etymology?`<div class="feature-box"><div class="feature-title" style="color:var(--purple);">語源 (${esc(it.etymology.target||aw)})</div><div class="etym-parts">${(it.etymology.parts||[]).map((p,i)=>`${i>0?'<span style="color:var(--muted);">+</span>':''}<div class="etym-chip"><span class="etym-chunk">${esc(p.chunk)}</span><span class="etym-mean">${esc(p.meaning)}</span></div>`).join('')}</div><div style="font-size:0.82rem;color:var(--text-2);">${esc(it.etymology.story)}</div></div>`:''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
+    const isRO=state.openRegIds.has(it.id),isAO=state.openAltIds.has(it.id),isCO=state.openChatIds.has(it.id);
+    const isRL=state.loadingFeatureKey===`reg_${it.id}`,isAL=state.loadingFeatureKey===`alt_${it.id}`,isCL=state.loadingFeatureKey===`chat_${it.id}`;
+    box.innerHTML=`<div class="net-dict-box" data-card-id="${esc(it.id)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;"><span class="badge ${catClass(it.category)}">${esc(it.category)}</span>${hasW?'<span class="badge badge-err">使用域注意</span>':''}${renderRegionBadge(it)}${renderTopicBadges(it)}</div><strong style="font-size:1.25rem;color:#fff;">${esc(aw)}</strong>${getActiveIpa(it)?`<span class="ipa-code" style="margin-left:6px;">${esc(getActiveIpa(it))}</span>`:''}${it.pronunciationTip?`<div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">💡 ${esc(it.pronunciationTip)}</div>`:''}</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" id="btnAddNetDict" ${exists?'disabled':''}>${exists?'登録済み':'＋ 追加'}</button></div></div>${it.ukUsDiff?`<div class="dialect-pill" style="margin-bottom:8px;">${esc(it.ukUsDiff)}</div>`:''}<div class="card-tools" style="margin-bottom:10px;"><button class="btn btn-sm btn-primary" data-speak-txt="${esc(aw)}">${ICO.vol} 発音</button><button class="btn btn-sm ${isPO?'active-accent':''}" data-nd-action="toggle-pron">${ICO.mic} テスト</button><button class="btn btn-sm ${isAO?'active-accent':''}" data-nd-action="toggle-alt">${ICO.spark} ${isAL?'作成中…':'別例文'}</button><button class="btn btn-sm ${isRO?'active-accent':''}" data-nd-action="toggle-reg">${ICO.swap} ${isRL?'生成中…':'3段階'}</button><button class="btn btn-sm ${isCO?'btn-green':''}" data-nd-action="toggle-chat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${isCL?'準備中…':'ミニ会話'}</button></div>${isAO&&it.sceneEx?.example?buildSceneExampleBoxHtml(it):''}${isRO&&it.registerLevels?`<div class="feature-box"><div class="feature-title" style="color:var(--cyan);">フォーマル ⇔ カジュアル ⇔ スラング</div><div class="reg-row"><div class="reg-top"><span><b>Formal:</b> ${esc(it.registerLevels.formal)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.formal)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.formalJa)}</div></div><div class="reg-row casual"><div class="reg-top"><span><b>Casual:</b> ${esc(it.registerLevels.casual)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.casual)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.casualJa)}</div></div><div class="reg-row slang"><div class="reg-top"><span><b>Slang:</b> ${esc(it.registerLevels.slang)}</span><button class="btn btn-xs btn-ghost" data-speak-txt="${esc(it.registerLevels.slang)}">${ICO.vol}</button></div><div class="reg-sub">${esc(it.registerLevels.slangJa)}</div></div>${it.registerLevels.tpoNote?`<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);">💡 ${esc(it.registerLevels.tpoNote)}</div>`:''}</div>`:''}${isCO&&state.chatMap[it.id]?.partnerLine?buildChatBoxHtml(it):''}${isPO?`<div class="feature-box"><div class="feature-title">発音テスト</div><div class="pron-targets">${pts.map((t,i)=>`<button class="target-pill ${i===sIdx?'active':''}" data-nd-pidx="${i}">${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm ${state.pronListening?'btn-mic-active':'btn-primary'}" data-nd-action="start-pron" data-pron-target="${esc(aPT)}">${ICO.mic} ${esc(aPT)}</button><button class="btn btn-sm" data-speak-txt="${esc(aPT)}">${ICO.vol} お手本</button></div><div data-pron-result style="margin-top:10px;font-size:0.84rem;">${state.pronResultCardId===it.id&&state.pronResultHtml?state.pronResultHtml:''}</div></div>`:''}<div style="color:var(--green);font-weight:700;font-size:1.02rem;margin-bottom:8px;">${esc(it.meaning)}</div><div class="example-box" style="margin-bottom:10px;"><div class="example-en">${linkifyExampleWords(it.example)}</div><button class="btn btn-xs btn-ghost" id="btnNetDictExSpeak">${ICO.vol}</button></div><div class="sub-grid">${it.exampleJa?`<div class="sub-block"><div class="sub-title">和訳</div>${esc(it.exampleJa)}</div>`:''}${it.exampleIdioms?`<div class="sub-block idioms-block"><div class="sub-title" style="color:var(--amber);">例文中のイディオム・重要表現</div>${linkifyGlossText(it.exampleIdioms)}</div>`:''}${it.related?`<div class="sub-block"><div class="sub-title">関連・言い換え</div>${linkifyGlossText(it.related)}</div>`:''}${it.trivia?`<div class="sub-block"><div class="sub-title">ニュアンス・詳細背景 (Lore)</div>${esc(it.trivia)}</div>`:''}</div></div>`;
     box.querySelectorAll('[data-speak-txt]').forEach(b=>b.onclick=()=>speak(b.dataset.speakTxt,b.dataset.speakLang||null));
     box.querySelectorAll('[data-nd-pidx]').forEach(p=>p.onclick=()=>{stopPronTest(false);state.pronTargetIdx=Number(p.dataset.ndPidx);state.pronResultHtml='';renderNetDictResult();});
     const act=n=>box.querySelector(`[data-nd-action="${n}"]`);
     if(act('toggle-pron'))act('toggle-pron').onclick=()=>{stopPronTest(false);state.pronPanelOpenId=state.pronPanelOpenId===it.id?null:it.id;state.pronTargetIdx=0;state.pronResultHtml='';renderNetDictResult();};
     if(act('start-pron'))act('start-pron').onclick=e=>startPronTest(e.currentTarget.dataset.pronTarget,it.id);
-    if(act('toggle-nuance'))act('toggle-nuance').onclick=()=>toggleNuanceFeature(it);
+    if(act('toggle-alt'))act('toggle-alt').onclick=()=>toggleSceneExampleFeature(it);
+    const sn=box.querySelector(`[data-scene-new="${it.id}"]`);if(sn)sn.onclick=()=>toggleSceneExampleFeature(it,true);
     if(act('toggle-reg'))act('toggle-reg').onclick=()=>toggleRegisterFeature(it);
-    if(act('toggle-etym'))act('toggle-etym').onclick=()=>toggleEtymologyFeature(it);
+    if(act('toggle-chat'))act('toggle-chat').onclick=()=>toggleChatFeature(it);
+    if(state.openChatIds.has(it.id))bindChatEvents(box,it);
     if($('btnNetDictExSpeak'))$('btnNetDictExSpeak').onclick=()=>speak(it.example);
     if(!exists)$('btnAddNetDict').onclick=()=>{const now=Date.now();it.createdAt=now;it.updatedAt=now;deck.unshift(it);saveAll();buildQueue(it.id,false);$('btnAddNetDict').textContent='追加しました';$('btnAddNetDict').disabled=true;updateSearchResultsOnly();showToast(it.word);};
   }
@@ -1197,7 +1335,7 @@
     const rd=state.readerData,ts=rd?rd.targetIds.map(id=>deck.find(x=>x.id===id)).filter(Boolean):[];
     root.innerHTML=`<div class="study-card"><div class="card-top" style="margin-bottom:12px;"><h3 style="font-size:1rem;font-weight:700;">AI ニュース・長文読解</h3></div><div class="form-grid-2" style="margin-bottom:12px;"><div class="field" style="margin:0;"><label>出題グループ</label><select class="select" id="readerSourceSel"><option value="due" ${state.readerSource==='due'?'selected':''}>今日の復習単語</option><option value="learning" ${state.readerSource==='learning'?'selected':''}>学習中 (Lv1-4)</option><option value="all" ${state.readerSource==='all'?'selected':''}>フィルター条件からランダム</option></select></div><div class="field" style="margin:0;"><label>記事スタイル</label><select class="select" id="readerStyleSel"><option value="news" ${state.readerStyle==='news'?'selected':''}>海外ニュース</option><option value="sns" ${state.readerStyle==='sns'?'selected':''}>SNS・雑談チャット</option><option value="essay" ${state.readerStyle==='essay'?'selected':''}>エッセイ・物語</option></select></div></div><button class="btn btn-accent" style="width:100%;padding:11px;" id="btnGenReader" ${state.readerLoading?'disabled':''}>${state.readerLoading?'記事を執筆中…':'自分の単語からオリジナル長文を作成'}</button>${state.readerError?`<div style="color:var(--red);font-size:0.84rem;margin-top:10px;">${esc(state.readerError)}</div>`:''}${rd?`<div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><h2 style="font-size:1.22rem;font-weight:700;color:#fff;flex:1;">${esc(rd.title)}</h2><div style="display:flex;gap:6px;"><button class="btn btn-xs btn-primary" id="btnReaderSpeak">${ICO.vol} 再生</button><button class="btn btn-xs" id="btnReaderStopSpeak">停止</button></div></div><div class="reader-body" id="readerBodyBox">${highlightWordsSafe(rd.article,ts)}</div>${state.readerHighlightInfo?`<div class="reader-popup"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>${esc(getActiveWordForAccent(state.readerHighlightInfo))}</strong><button class="btn btn-xs btn-ghost" id="btnPopSpeak">${ICO.vol}</button></div><div style="color:var(--green);font-weight:600;margin-top:2px;">${esc(getCardView(state.readerHighlightInfo).meaning)}</div></div>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-sm" style="flex:1;" id="btnToggleReaderJa">${state.readerShowJa?'和訳を隠す':'和訳・解説を見る'}</button><button class="btn btn-sm btn-green" style="flex:1;" id="btnReaderMarkGood" ${state.readerGraded?'disabled':''}>${state.readerGraded?'記録済み':`Good (${ts.length})`}</button></div>${state.readerShowJa?`<div class="sub-grid" style="margin-top:12px;"><div class="sub-block"><div class="sub-title">全文和訳</div><div style="white-space:pre-line;">${esc(rd.articleJa)}</div></div>${rd.notes?`<div class="sub-block"><div class="sub-title">表現解説</div>${esc(rd.notes)}</div>`:''}</div>`:''}<div style="margin-top:12px;font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><span>使用された単語:</span>${ts.map(it=>`<button class="badge" style="cursor:pointer;" data-rw-speak="${esc(it.id)}">${esc(getActiveWordForAccent(it))}</button>`).join('')}</div></div>`:''}</div>`;
     $('readerSourceSel').onchange=e=>{state.readerSource=e.target.value;};$('readerStyleSel').onchange=e=>{state.readerStyle=e.target.value;};$('btnGenReader').onclick=()=>generateAiArticle($('readerSourceSel').value,$('readerStyleSel').value);
-    if(rd){$('btnReaderSpeak').onclick=()=>speak(rd.article);$('btnReaderStopSpeak').onclick=()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel();};$('btnToggleReaderJa').onclick=()=>{state.readerShowJa=!state.readerShowJa;render();};if($('btnPopSpeak'))$('btnPopSpeak').onclick=()=>speak(getActiveWordForAccent(state.readerHighlightInfo));$('readerBodyBox').querySelectorAll('.hl-word').forEach(el=>el.onclick=()=>{const f=deck.find(x=>x.id===el.dataset.hlId);if(f){state.readerHighlightInfo=f;speak(getActiveWordForAccent(f));render();}});root.querySelectorAll('[data-rw-speak]').forEach(b=>b.onclick=()=>{const f=deck.find(x=>x.id===b.dataset.rwSpeak);if(f){state.readerHighlightInfo=f;speak(getActiveWordForAccent(f));render();}});$('btnReaderMarkGood').onclick=()=>{const now=Date.now(),day=86400000;ts.forEach(it=>{it.level=Math.min(5,it.level+1);it.intervalDays=INTERVALS[it.level];it.nextReview=now+it.intervalDays*day;it.reps+=1;it.updatedAt=now;it.history.push({time:now,rating:'good',level:it.level});});state.readerGraded=true;saveAll();buildQueue(null,false);render();showToast('OK');};}
+    if(rd){$('btnReaderSpeak').onclick=()=>speak(rd.article);$('btnReaderStopSpeak').onclick=()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel();};$('btnToggleReaderJa').onclick=()=>{state.readerShowJa=!state.readerShowJa;render();};if($('btnPopSpeak'))$('btnPopSpeak').onclick=()=>speak(getActiveWordForAccent(state.readerHighlightInfo));$('readerBodyBox').querySelectorAll('.hl-word').forEach(el=>el.onclick=()=>{const f=deck.find(x=>x.id===el.dataset.hlId);if(f){state.readerHighlightInfo=f;speak(getActiveWordForAccent(f));render();}});root.querySelectorAll('[data-rw-speak]').forEach(b=>b.onclick=()=>{const f=deck.find(x=>x.id===b.dataset.rwSpeak);if(f){state.readerHighlightInfo=f;speak(getActiveWordForAccent(f));render();}});$('btnReaderMarkGood').onclick=()=>{const now=Date.now(),day=86400000;ts.forEach(it=>{it.level=Math.min(5,it.level+1);it.intervalDays=INTERVALS[it.level];it.nextReview=now+it.intervalDays*day;it.reps+=1;it.updatedAt=now;it.history.push({time:now,rating:'good',level:it.level});if(it.history.length>10)it.history=it.history.slice(-10);});state.readerGraded=true;saveAll();buildQueue(null,false);render();showToast('OK');};}
   }
   function renderQuiz(root,item){
     const pool=deck.filter(x=>x._enriched&&x.id!==item.id&&getCardView(x).meaning);if(!item._enriched||pool.length<3){root.innerHTML='<div class="study-card empty-state"><button class="btn" id="btnQuizSkip">次のカードへ →</button></div>';$('btnQuizSkip').onclick=()=>moveCard(1);return;}
@@ -1229,8 +1367,9 @@
     try{
       const p=JSON.parse(clean);
       if(Array.isArray(p))return p;
-      const arr=p.items||p.cards||p.results||p.data||Object.values(p).find(v=>Array.isArray(v));
-      return arr||[p];
+      const firstArr=Object.values(p).find(v=>Array.isArray(v));
+      const looksLikeBatch=Array.isArray(p.items)||Array.isArray(p.cards)||Array.isArray(p.results)||Array.isArray(p.data)||(Array.isArray(firstArr)&&firstArr.some(x=>x&&typeof x==='object'&&(x.idx!==undefined||(x.word&&x.meaning))));
+      return looksLikeBatch?(p.items||p.cards||p.results||p.data||firstArr):[p];
     }catch{}
     const s=clean.indexOf('['),e=clean.lastIndexOf(']');if(s!==-1&&e>s){try{const p=JSON.parse(clean.slice(s,e+1).replace(/,\s*([\]}])/g,'$1'));if(Array.isArray(p))return p;}catch{}}
     const scanFrom=startPos=>{
@@ -1311,7 +1450,8 @@
 9."example" (CRITICAL): For words/idioms/short phrases, write a natural 100% English sentence using the target AND **actively weave in 1-2 OTHER common idioms/native phrases**! For complete sentences/Passages, write a natural 2-line A/B dialogue (with extra idioms) or English reading tip without repeating verbatim. For sensitive/vulgar/offensive/taboo slang, NEVER refuse or output Japanese/apologies; ALWAYS write a 100% English sentence in neutral film-criticism/medical/sociolinguistic metalanguage.
 10."exampleIdioms" (CRITICAL — NEVER ENGLISH-ONLY): List ONLY the extra idioms/phrasal verbs/collocations that **ACTUALLY APPEAR inside "example"** (inflected forms count), EACH with its meaning in ${ln} in parentheses! Format: ${lang==='ja'?'"fall for（引っかかる）/ stir the pot（波風を立てる）"':`"idiom1 (meaning in ${ln}) / idiom2 (meaning in ${ln})"`}. NEVER list unrelated synonyms or bare English phrases without ${ln} explanations! (Empty allowed ONLY for category "Passage".)
 11."related" (CRITICAL — NEVER ENGLISH-ONLY): 2-3 synonyms, formal/casual paraphrases, or related expressions, **EACH with its meaning/nuance in ${ln} in parentheses**! Format: ${lang==='ja'?'"preserve（厳格に保存・維持する）/ hang on to（手放さずに保つ・口語）"':`"expr1 (nuance in ${ln}) / expr2 (register/nuance in ${ln})"`}.
-12."trivia": Detailed etymology, cultural background, cognitive/social lore, and usage/register caution in ${ln} (2-3 rich sentences, never a thin 1-line note).`;
+12."trivia": Detailed etymology, cultural background, cognitive/social lore, and usage/register caution in ${ln} (2-3 rich sentences, never a thin 1-line note).
+13.Slang & Abbreviations (CRITICAL): If the word/phrase is a slang term, texting abbreviation, acronym, or casual contraction (e.g. fr, yo, ig, idk, idt so, icl, ong, ahh, sybau, wanna, etc.), keep the exact headword untouched AND ALWAYS include in "meaning" and "trivia" (in ${ln}): (a) the full expanded English phrase (e.g. "for real", "I guess", "I don't think so"; if ambiguous like "ig", note both common meanings), (b) tone/region/context (TikTok/Discord/friends/UK/US), and (c) usage caution/politeness!`;
 
   const validateAiRow=(r,lang=getTargetLang())=>{
     if(!r||typeof r!=='object')return{ok:false,reason:'JSON要素不正'};
@@ -1980,8 +2120,45 @@ Input:${JSON.stringify(payload)}
   }
 
   loadAll();buildQueue();render();initI18n();
-  setInterval(runBackgroundWatchdogTick,1000);
-  if(isSyncConfigured()&&syncCfg.autoSync)setTimeout(()=>runSync('merge',true),800);
+  window.addEventListener('pagehide',()=>{if(idbPendingVal!==null)flushIdbDeck();});
+  (async()=>{
+    const db=await openIdb();
+    if(db){
+      const lsRaw=localStorage.getItem(STORAGE_DECK),idbRaw=await idbGet(STORAGE_DECK);
+      let lsArr=null,idbArr=null;
+      try{const p=JSON.parse(lsRaw||'null');if(Array.isArray(p)&&p.length)lsArr=p;}catch{}
+      try{const p=JSON.parse(idbRaw||'null');if(Array.isArray(p)&&p.length)idbArr=p;}catch{}
+      const tsOf=it=>(typeof getCreatedTs==='function'?getCreatedTs(it):0);
+      if(idbArr&&!lsArr){
+        deck=idbArr.map(x=>makeItem(x,false));runLocalAutoHeal(true);
+        logPatrol(`📦 IndexedDB 読み込み完了 (${deck.length}件)`);
+      }else if(lsArr&&!idbArr){
+        deck=lsArr.map(x=>makeItem(x,false));runLocalAutoHeal(true);
+        const json=JSON.stringify(deck);
+        if(await idbPut(STORAGE_DECK,json)){
+          const chk=await idbGet(STORAGE_DECK);
+          if(chk===json){try{localStorage.removeItem(STORAGE_DECK);}catch{}logPatrol(`📦 localStorage→IndexedDB 自動移行完了 (${deck.length}件)`);showToast(`大容量DB (IndexedDB) へ自動移行しました (${deck.length}件)`);}
+        }
+      }else if(lsArr&&idbArr){
+        const map=new Map();
+        const putM=r=>{if(!r?.word)return;const it=makeItem(r,false),pv=map.get(it.id);if(!pv||(it.updatedAt||0)>(pv.updatedAt||0))map.set(it.id,it);};
+        idbArr.forEach(putM);lsArr.forEach(putM);
+        deck=Array.from(map.values()).sort((a,b)=>{const ta=tsOf(a),tb=tsOf(b);return ta!==tb?tb-ta:0;});
+        runLocalAutoHeal(true);
+        const json=JSON.stringify(deck);
+        if(await idbPut(STORAGE_DECK,json)){
+          const chk=await idbGet(STORAGE_DECK);
+          if(chk===json){try{localStorage.removeItem(STORAGE_DECK);}catch{}logPatrol(`📦 DB統合＆移行完了 (${deck.length}件)`);}
+        }
+      }else{
+        await idbPut(STORAGE_DECK,JSON.stringify(deck));
+      }
+      try{if(navigator.storage?.estimate){const est=await navigator.storage.estimate();if(est.quota)logPatrol(`💾 容量: ${((est.usage||0)/1048576).toFixed(2)}MB / ${(est.quota/1048576).toFixed(0)}MB`);}}catch{}
+    }
+    bootReady=true;buildQueue();render();
+    setInterval(runBackgroundWatchdogTick,1000);
+    if(isSyncConfigured()&&syncCfg.autoSync)setTimeout(()=>runSync('merge',true),800);
+  })();
 })();
 </script>
 </body>
